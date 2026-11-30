@@ -1,0 +1,103 @@
+---
+// The back room: every project, including ones not hanging on the stall.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import WalkerSign from '../../components/WalkerSign.astro';
+import { site } from '../../content/site';
+import { emphasize, plainTitle, pad2 } from '../../lib/text';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.no - b.data.no);
+const { ui } = site;
+---
+
+<Base title={`${plainTitle(ui.backRoomTitle)} · ${site.name}`}>
+  <div class="page">
+    <WalkerSign href="/" label={ui.backToStall} />
+    <main id="main">
+      <p class="label">
+        {site.projectsSection.label} · {ui.stops[3]}
+      </p>
+      <h1 class="display" set:html={emphasize(ui.backRoomTitle)} />
+      <ol class="index">
+        {projects.map(({ id, data }) => (
+          <li class="row">
+            <span class="mono no">no. {pad2(data.no)}</span>
+            <div>
+              <h2 class="row-title">
+                <a href={`/work/${id}`}>{data.title}</a>
+              </h2>
+              <p>{data.summary}</p>
+              <p class="mono stack">
+                {data.year} · {data.stack.join(' · ')}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </main>
+    <footer class="footer mono">
+      <p>
+        <a href="/plain">{ui.skipWalk}</a>
+      </p>
+      <p>{ui.footer}</p>
+    </footer>
+  </div>
+</Base>
+
+<style>
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 1.5rem var(--gutter) 0;
+  }
+  main {
+    padding: clamp(3rem, 8vw, 5rem) 0;
+  }
+  main > .label {
+    margin-bottom: 1.25rem;
+  }
+  .index {
+    margin-top: 3.5rem;
+    display: grid;
+    gap: 2.75rem;
+    max-width: 760px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: 0.25rem 2rem;
+    align-items: baseline;
+  }
+  .row-title {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+  .row-title a {
+    text-decoration-color: transparent;
+  }
+  .row-title a:hover {
+    text-decoration-color: var(--thread);
+  }
+  .stack {
+    margin-top: 0.5rem;
+  }
+  .no {
+    color: var(--ink-soft);
+  }
+  .footer {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 3rem 0;
+    color: var(--ink-soft);
+  }
+  @media (max-width: 767px) {
+    .page {
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+    .row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

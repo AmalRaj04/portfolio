@@ -1,0 +1,83 @@
+/* Type system (SPEC.md › Typography). */
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--size-body);
+  line-height: var(--leading-body);
+  color: var(--ink-soft);
+  font-optical-sizing: auto;
+}
+
+h1,
+h2,
+h3,
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.display {
+  font-size: var(--size-display);
+}
+
+.title {
+  font-size: var(--size-title);
+}
+
+h1 em,
+h2 em,
+h3 em,
+.display em {
+  font-style: italic;
+}
+
+.label {
+  font-family: var(--font-display);
+  font-size: var(--size-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--size-detail);
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+}
+
+.note {
+  font-family: var(--font-note);
+  font-size: var(--size-note);
+  color: var(--thread);
+}
+
+p {
+  margin: 0;
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+/* Links: ink text; the underline turns red on hover (red is never used for text the user must read). */
+a {
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: var(--ink-faint);
+  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+}
+a:hover {
+  text-decoration-color: var(--thread);
+}
+a:focus-visible {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}

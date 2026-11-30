@@ -1,0 +1,46 @@
+---
+// TODO (milestone 2): the walk. For now: the Chapter I opening state (a breathing red dot)
+// and the way to the plain view.
+import Base from '../layouts/Base.astro';
+import { site } from '../content/site';
+---
+
+<Base title={`${site.name}: ${site.tagline}`}>
+  <a class="skip-link" href="/plain">
+    {site.ui.skipWalk}
+  </a>
+  <main class="holding">
+    <h1 class="visually-hidden">{site.name}</h1>
+    <span class="dot" aria-hidden="true"></span>
+    <p class="mono">
+      {site.ui.walkPending} <a href="/plain">{site.ui.skipWalk}</a>
+    </p>
+  </main>
+</Base>
+
+<style>
+  .holding {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 3rem;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--thread);
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    50% {
+      transform: scale(1.15);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot {
+      animation: none;
+    }
+  }
+</style>

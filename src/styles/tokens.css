@@ -1,0 +1,80 @@
+/* Design tokens. Values from SPEC.md (Palette, Typography, Easing). */
+
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-latin-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Newsreader';
+  src: url('/fonts/newsreader-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Caveat';
+  src: url('/fonts/caveat-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Palette */
+  --paper: #f1ede6;
+  --paper-deep: #e7e1d6;
+  --ink: #1b1b1b;
+  --ink-soft: #5e5a53;
+  --ink-faint: rgba(27, 27, 27, 0.12);
+  --thread: #c4553f;
+
+  /* Type families */
+  --font-display: 'Instrument Serif', 'Times New Roman', serif;
+  --font-body: 'Newsreader', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-note: 'Caveat', 'Bradley Hand', cursive;
+
+  /* Type sizes */
+  --size-display: clamp(2.75rem, 1.6rem + 4.6vw, 6rem); /* 64 to 96 px on desktop */
+  --size-title: clamp(2.25rem, 1.5rem + 3vw, 4rem);
+  --size-role: 1.75rem; /* 28 px */
+  --size-body: 1.125rem; /* 18 px */
+  --leading-body: 1.65;
+  --size-detail: 0.75rem; /* 12 px */
+  --size-label: 0.75rem; /* 12 px */
+  --tracking-label: 0.3em;
+  --size-note: 1.25rem; /* 20 px */
+  --measure: 52ch;
+
+  /* Line art */
+  --stroke: 1.75;
+  --stroke-hatch: 1.25;
+  --shadow-opacity: 0.12;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1); /* power2.out-ish */
+  --ease-text: cubic-bezier(0.165, 0.84, 0.44, 1); /* power3.out */
+  --ease-inout: cubic-bezier(0.455, 0.03, 0.515, 0.955); /* power2.inOut */
+  --dur-hover: 350ms;
+
+  /* Layout */
+  --gutter: clamp(1.5rem, 5vw, 4rem);
+  --text-max: 440px;
+}

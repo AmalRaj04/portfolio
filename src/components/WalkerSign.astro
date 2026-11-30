@@ -1,0 +1,61 @@
+---
+// The small Walker in the corner of project pages, holding a sign that is a real link.
+import WalkerStill from './WalkerStill.astro';
+
+interface Props {
+  href: string;
+  label: string;
+}
+const { href, label } = Astro.props;
+---
+
+<div class="walker-sign">
+  <WalkerStill height={120} />
+  <svg class="art sign" viewBox="0 0 200 72" aria-hidden="true" focusable="false">
+    <g id="shadow">
+      <path d="M18 44 L192 44 L198 48 L24 48 Z"></path>
+    </g>
+    <g id="line">
+      <!-- stick from the hand up to the board, then the board (corners overshoot) -->
+      <path d="M2 68 L20 41"></path>
+      <path d="M8 41.5 L190 40.5 M188 42.5 L189 4 M191 5 L10 5.5 M12 3.5 L11 43.5"></path>
+    </g>
+  </svg>
+  <a class="mono sign-link" href={href}>
+    {label}
+  </a>
+</div>
+
+<style>
+  .walker-sign {
+    position: relative;
+    display: inline-flex;
+    align-items: flex-end;
+    width: 260px;
+    height: 128px;
+    padding-left: 22px; /* room for the scarf tail */
+  }
+  .sign {
+    position: absolute;
+    left: 50px;
+    top: 0;
+    width: 200px;
+    max-width: none;
+    height: 72px;
+  }
+  .sign-link {
+    position: absolute;
+    left: 62px;
+    top: 9px;
+    width: 176px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .sign-link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--thread);
+  }
+</style>

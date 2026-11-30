@@ -1,0 +1,152 @@
+---
+// Project page template: paper, the same type system, no walk.
+import { getCollection, render } from 'astro:content';
+import { Picture } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import WalkerSign from '../../components/WalkerSign.astro';
+import { site } from '../../content/site';
+import { pad2 } from '../../lib/text';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const p = entry.data;
+const { ui } = site;
+---
+
+<Base title={`${p.title} · ${site.name}`} description={p.summary}>
+  <div class="page">
+    <!-- TODO (milestone 6): return to the stall at the same scroll position. -->
+    <WalkerSign href="/" label={ui.backToStall} />
+
+    <main id="main">
+      <header class="head">
+        <p class="label">
+          {ui.projectLabel} {pad2(p.no)}
+        </p>
+        <h1 class="display">{p.title}</h1>
+        <p class="summary">{p.summary}</p>
+        <dl class="meta mono">
+          <div>
+            <dt>{ui.meta.role}</dt>
+            <dd>{p.role}</dd>
+          </div>
+          <div>
+            <dt>{ui.meta.year}</dt>
+            <dd>{p.year}</dd>
+          </div>
+          <div>
+            <dt>{ui.meta.stack}</dt>
+            <dd>{p.stack.join(' · ')}</dd>
+          </div>
+          {p.links.length > 0 && (
+            <div>
+              <dt>{ui.meta.links}</dt>
+              <dd class="meta-links">
+                {p.links.map((l) => (
+                  <a href={l.href}>{l.label}</a>
+                ))}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </header>
+
+      <Picture
+        src={p.cover}
+        alt={p.coverAlt}
+        formats={['avif', 'webp']}
+        widths={[640, 1000, 1600]}
+        sizes="(min-width: 1100px) 960px, 100vw"
+        loading="eager"
+        class="cover"
+      />
+
+      <article class="body">
+        <Content />
+      </article>
+    </main>
+
+    <footer class="footer mono">
+      <p>
+        <a href="/work">{ui.backRoom}</a>
+      </p>
+      <p>{ui.footer}</p>
+    </footer>
+  </div>
+</Base>
+
+<style>
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 1.5rem var(--gutter) 0;
+  }
+  .head {
+    max-width: 720px;
+    padding: clamp(3rem, 8vw, 5rem) 0 clamp(2.5rem, 6vw, 4rem);
+  }
+  .head .label {
+    margin-bottom: 1.25rem;
+  }
+  .summary {
+    margin-top: 1.75rem;
+    font-size: 1.3rem;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2.5rem;
+    margin: 2.25rem 0 0;
+  }
+  .meta dt {
+    color: var(--ink-soft);
+  }
+  .meta dd {
+    margin: 0;
+    color: var(--ink);
+  }
+  .meta-links {
+    display: flex;
+    gap: 1rem;
+  }
+  .page :global(.cover) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+  .body {
+    max-width: 720px;
+    padding: clamp(3rem, 8vw, 5rem) 0;
+  }
+  .body :global(h2) {
+    font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem);
+    margin: 3rem 0 1rem;
+  }
+  .body :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .body :global(p + p) {
+    margin-top: 1.1em;
+  }
+  .body :global(img) {
+    margin: 2rem 0;
+  }
+  .footer {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 3rem 0;
+    color: var(--ink-soft);
+  }
+  @media (max-width: 767px) {
+    .page {
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+  }
+</style>

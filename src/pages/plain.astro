@@ -1,0 +1,373 @@
+---
+// The plain view: same content and type system, no walk. Static, no JavaScript.
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import WalkerStill from '../components/WalkerStill.astro';
+import { site } from '../content/site';
+import type { SkillGroup } from '../content/types';
+import { emphasize, greeting, formatRange, markAnchor, pad2 } from '../lib/text';
+import { projectImage } from '../lib/images';
+
+const { about, experience, skills, projects, contact, ui } = site;
+
+// Newest first, so the list reads like the staircase from the top.
+const roles = experience.map((e, i) => ({ ...e, i })).reverse();
+
+const groups = (Object.keys(site.skillGroups) as SkillGroup[])
+  .map((g) => ({ key: g, label: site.skillGroups[g], items: skills.filter((s) => s.group === g) }))
+  .filter((g) => g.items.length > 0);
+
+// Featured first (they hang on the stall), then the rest, each by number.
+const cards = [...projects].sort((a, b) => Number(b.featured) - Number(a.featured) || a.no - b.no);
+
+const mailto = `mailto:${contact.email}`;
+---
+
+<Base title={`${site.name}: ${site.tagline}`}>
+  <div class="page">
+    <header class="masthead">
+      <nav class="top" aria-label="Views">
+        <a class="mono" href="/">
+          {ui.takeWalk}
+        </a>
+      </nav>
+      <WalkerStill height={168} class="masthead-walker" />
+      <p class="label">
+        {site.hello.label} · {ui.stops[0]}
+      </p>
+      <h1 class="display" set:html={greeting(site.hello.greeting, site.name)} />
+      <p class="tagline">{site.tagline}</p>
+      <ul class="links mono" aria-label="Elsewhere">
+        <li>
+          <a href={mailto}>{contact.email}</a>
+        </li>
+        {contact.links.map((l) => (
+          <li>
+            <a href={l.href}>{l.label}</a>
+          </li>
+        ))}
+      </ul>
+    </header>
+
+    <main id="main">
+      <section class="section" aria-labelledby="about-title">
+        <p class="label">
+          {about.label} · {ui.stops[1]}
+        </p>
+        <h2 id="about-title" class="title" set:html={emphasize(about.title)} />
+        <div class="prose">
+          {about.paragraphs.map((p) => (
+            <p set:html={markAnchor(p, about.marginNote.anchor)} />
+          ))}
+        </div>
+        <p class="mono currently">currently: {about.currently.join(' · ')}</p>
+      </section>
+
+      <section class="section" aria-labelledby="experience-title">
+        <p class="label">
+          {site.experienceSection.label} · {ui.stops[2]}
+        </p>
+        <h2
+          id="experience-title"
+          class="title"
+          set:html={emphasize(site.experienceSection.title)}
+        />
+        <ol class="timeline">
+          {roles.map((r) => (
+            <li class="role">
+              <p class="mono dates">{formatRange(r.start, r.end, ui.present)}</p>
+              <div>
+                <h3 class="role-title">{r.role}</h3>
+                <p class="org">{r.org}</p>
+                <ul class="role-lines">
+                  {r.lines.map((l) => (
+                    <li>{l}</li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="section" aria-labelledby="skills-title">
+        <h2
+          id="skills-title"
+          class="title"
+          set:html={emphasize(site.experienceSection.skillsTitle)}
+        />
+        <div class="skills">
+          {groups.map((g) => (
+            <div class="skill-group">
+              <h3 class="label">{g.label}</h3>
+              <ul>
+                {g.items.map((s) => (
+                  <li>{s.name}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="section section-wide" aria-labelledby="projects-title">
+        <p class="label">
+          {site.projectsSection.label} · {ui.stops[3]}
+        </p>
+        <h2 id="projects-title" class="title" set:html={emphasize(site.projectsSection.title)} />
+        <ul class="cards">
+          {cards.map((p, i) => (
+            <li class="card">
+              <a class="card-link" href={`/work/${p.slug}`}>
+                <Picture
+                  src={projectImage(p.image)}
+                  alt={p.alt}
+                  formats={['avif', 'webp']}
+                  widths={[480, 800, 1200]}
+                  sizes="(min-width: 900px) 440px, 100vw"
+                  loading={i < 2 ? 'eager' : 'lazy'}
+                  class="card-img"
+                />
+                <span class="mono card-tag">
+                  no. {pad2(p.no)} · {p.tags.join(' · ')}
+                </span>
+                <h3 class="card-title">{p.title}</h3>
+                <span class="card-line">{p.line}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="mono back-room">
+          <a href="/work">{ui.backRoom}</a>
+        </p>
+      </section>
+
+      <section class="section" aria-labelledby="contact-title">
+        <p class="label">
+          {contact.label} · {ui.stops[4]}
+        </p>
+        <h2 id="contact-title" class="title" set:html={emphasize(contact.title)} />
+        <p class="email">
+          <a href={mailto}>{contact.email}</a>
+        </p>
+        <ul class="links mono" aria-label="Contact links">
+          {contact.links.map((l) => (
+            <li>
+              <a href={l.href}>{l.label}</a>
+            </li>
+          ))}
+        </ul>
+        <p class="closing">{contact.closing}</p>
+      </section>
+    </main>
+
+    <footer class="footer mono">
+      <p>{ui.footer}</p>
+      <p>
+        <a href="/">{ui.takeWalk}</a>
+      </p>
+    </footer>
+  </div>
+</Base>
+
+<style>
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+  }
+
+  /* Header */
+  .masthead {
+    position: relative;
+    padding: clamp(4.5rem, 10vw, 7rem) 0 clamp(4rem, 9vw, 7rem);
+  }
+  .top {
+    position: absolute;
+    top: 1.5rem;
+    right: 0;
+  }
+  :global(.masthead-walker) {
+    margin: 0 0 2.5rem 1.5rem; /* room for the scarf tail */
+    overflow: visible;
+  }
+  .masthead .label {
+    margin-bottom: 1.25rem;
+  }
+  .tagline {
+    margin-top: 1.5rem;
+    font-size: 1.3rem;
+    color: var(--ink-soft);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    margin-top: 2rem;
+  }
+
+  /* Sections */
+  .section {
+    max-width: 720px;
+    padding: clamp(3.5rem, 8vw, 6rem) 0;
+  }
+  .section-wide {
+    max-width: none;
+  }
+  .section .label {
+    margin-bottom: 1.25rem;
+  }
+  .section h2 {
+    margin-bottom: 2.5rem;
+  }
+  .prose {
+    display: grid;
+    gap: 1.1em;
+  }
+  .prose :global(.anchor) {
+    text-decoration: underline;
+    text-decoration-color: var(--thread);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+  .currently {
+    margin-top: 2rem;
+  }
+
+  /* Experience timeline */
+  .timeline {
+    display: grid;
+    gap: 3rem;
+  }
+  .role {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 0.5rem 2rem;
+    align-items: baseline;
+  }
+  .dates {
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .role-title {
+    font-size: var(--size-role);
+    line-height: 1.15;
+  }
+  .org {
+    color: var(--ink);
+    margin-top: 0.25rem;
+  }
+  .role-lines {
+    margin-top: 0.75rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+  .role-lines li {
+    max-width: var(--measure);
+  }
+
+  /* Skills */
+  .skills {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+  }
+  .skill-group .label {
+    margin-bottom: 1rem;
+  }
+  .skill-group li {
+    line-height: 1.9;
+  }
+
+  /* Projects */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 4vw, 3rem);
+  }
+  .card-link {
+    display: grid;
+    gap: 0.5rem;
+    height: 100%;
+    padding: 1rem 1rem 1.5rem;
+    background: var(--paper-deep);
+    text-decoration: none;
+    color: inherit;
+    transition: transform var(--dur-hover) var(--ease-out);
+  }
+  .card-link:hover {
+    transform: translateY(-6px);
+  }
+  .card-link:hover .card-title {
+    text-decoration: underline;
+    text-decoration-color: var(--thread);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+  .card-link :global(.card-img) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    margin-bottom: 0.75rem;
+  }
+  .card-tag {
+    color: var(--ink-soft);
+  }
+  .card-title {
+    font-size: 2rem;
+  }
+  .card-line {
+    max-width: var(--measure);
+  }
+  .back-room {
+    margin-top: 2.5rem;
+  }
+
+  /* Contact */
+  .email {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .email a {
+    text-decoration-color: var(--thread);
+  }
+  .section .links {
+    margin-top: 1.75rem;
+  }
+  .closing {
+    margin-top: 2rem;
+  }
+
+  /* Footer */
+  .footer {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 4rem 0 3rem;
+    text-align: center;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 767px) {
+    .page {
+      padding: 0 24px;
+    }
+    .role {
+      grid-template-columns: 1fr;
+    }
+    .skills {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cards {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-link {
+      transition: none;
+    }
+  }
+</style>
