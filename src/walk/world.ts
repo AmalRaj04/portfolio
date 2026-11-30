@@ -33,6 +33,9 @@ export interface WorldRefs {
   ground: SVGPathElement;
   walkPath: SVGPathElement;
   walker: SVGGElement;
+  thread: SVGGElement;
+  boil: SVGGElement;
+  boilFilters: SVGFilterElement[];
 }
 
 export function findWorld(root: ParentNode = document): WorldRefs {
@@ -48,6 +51,9 @@ export function findWorld(root: ParentNode = document): WorldRefs {
     ground: q<SVGPathElement>('.ground'),
     walkPath: q<SVGPathElement>('.walk-path'),
     walker: q<SVGGElement>('.walker'),
+    thread: q<SVGGElement>('.thread'),
+    boil: q<SVGGElement>('.boil'),
+    boilFilters: Array.from(root.querySelectorAll<SVGFilterElement>('filter[id^="boil-"]')),
   };
 }
 

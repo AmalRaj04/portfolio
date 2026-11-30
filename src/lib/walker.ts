@@ -16,8 +16,11 @@ const SCARF = `
   <path class="wrap" d="M-8 -5 C-4 -1 5 -1 9 -5 L10 3 C5 7.5 -5 7.5 -10 3 Z"/>
   <path class="tail" d="M-8 2 C-16 4 -22 12 -30 13 C-38 14 -43 7 -50 9 C-54 10.5 -57 14 -60 13"/>`;
 
-export function withScarf(svg: string): string {
+const WRAP_ONLY = SCARF.replace(/\s*<path class="tail"[^>]*>/, '');
+
+/** Adds the scarf at the neck anchor. On the walk the tail is a live rope, so only the wrap is drawn. */
+export function withScarf(svg: string, { tail = true }: { tail?: boolean } = {}): string {
   const { x, y } = neckAnchor(svg);
-  const scarf = `<g id="anim-scarf" transform="translate(${x} ${y})">${SCARF}</g>`;
+  const scarf = `<g id="anim-scarf" transform="translate(${x} ${y})">${tail ? SCARF : WRAP_ONLY}</g>`;
   return svg.replace('</svg>', `${scarf}</svg>`);
 }

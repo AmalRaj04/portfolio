@@ -1,0 +1,48 @@
+---
+// Cursor (pointer devices only): a 6 px ink dot with a faint pencil trail; red over interactive things.
+// Behaviour lives in src/walk/cursor.ts; without it (touch, no JS) the system cursor is untouched.
+---
+
+<canvas class="cursor-trail" aria-hidden="true"></canvas>
+<div class="cursor-dot" aria-hidden="true"></div>
+
+<style is:global>
+  .cursor-trail,
+  .cursor-dot {
+    display: none;
+  }
+  html.has-cursor .cursor-trail {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 90;
+  }
+  html.has-cursor .cursor-dot {
+    display: block;
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: var(--ink);
+    pointer-events: none;
+    z-index: 91;
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+  html.has-cursor .cursor-dot.is-over {
+    background: var(--thread);
+  }
+  html.has-cursor .cursor-dot.is-away {
+    opacity: 0;
+  }
+  html.has-cursor,
+  html.has-cursor a,
+  html.has-cursor button {
+    cursor: none;
+  }
+</style>

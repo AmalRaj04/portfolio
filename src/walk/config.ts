@@ -142,3 +142,51 @@ export function distanceAt(knots: Knot[], p: number): number {
   }
   return knots[knots.length - 1].d;
 }
+
+/** The scarf tail rope (SPEC.md › The red thread). Lengths in world units, forces per 60 Hz step. */
+export const THREAD = {
+  points: 24,
+  segment: 2.3,
+  /** The last 30% fades out. */
+  fade: 0.3,
+  gravity: 0.11,
+  damping: 0.96,
+  /** Wind against movement, per unit of Walker speed. */
+  drag: 0.022,
+  lift: 0.01,
+  maxLift: 0.08,
+  /** Travelling wave along the tail (cloth flutter). */
+  flutter: 0.55,
+  flutterHz: 1.6,
+  flutterWaves: 1.4,
+  /** Walker speed (units/frame) at which the flutter is strongest. */
+  flutterSpeed: 6,
+  /** Idle breeze that keeps the tail lifting back a little. */
+  breeze: 0.06,
+  /** Share of each length correction kept out of the velocity (0 = all becomes velocity). */
+  carry: 0.85,
+  /** Walker speed is clamped to this (units/frame) before it becomes wind. */
+  maxSpeed: 12,
+  /** Where the tail leaves the wrap, relative to the neck anchor, in Walker units. */
+  offset: { x: -8, y: 2 },
+} as const;
+
+/** Staircase treads in world units (the climb frames are drawn for 2× these). Used in milestone 5. */
+export const STAIRS = { run: 29, rise: 18 } as const;
+
+/** The boil (SPEC.md › The boil). */
+export const BOIL = {
+  baseFrequency: 0.02,
+  octaves: 2,
+  scale: 1.2,
+  seeds: [3, 11, 29],
+  /** 125 ms = 8 fps. */
+  swapMs: 125,
+  minFps: 45,
+  guardMs: 2000,
+  /** Extra world units around the view so displaced lines are not clipped. */
+  margin: 8,
+} as const;
+
+/** Cursor trail (SPEC.md › Fixed chrome). */
+export const CURSOR = { trail: 20, fadeMs: 1000, opacity: 0.28 } as const;

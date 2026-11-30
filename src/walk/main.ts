@@ -6,7 +6,10 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
 import { site } from '../content/site';
-import { SCROLL, distanceAt, layout } from './config';
+import { SCROLL, STAGE, distanceAt, layout } from './config';
+import { createBoil } from './boil';
+import { createCursor } from './cursor';
+import { createThread } from './thread';
 import { createCamera } from './camera';
 import { createChrome } from './chrome';
 import { createWalker } from './walker';
@@ -91,6 +94,29 @@ function boot() {
   const camera = createCamera(refs.world);
   const ground = groundDrawer(refs.ground);
   const chrome = createChrome(chapters, (p) => goTo(p));
+  const thread = createThread(refs.thread);
+  const boil = createBoil(refs.boil, refs.boilFilters);
+  const cursor = createCursor();
+
+  // The visible world rect: the 16:9 frame plus whatever paper margin is around it.
+  const frameEl = refs.svg.parentElement!;
+  const viewport: { ox: number; oy: number; w: number; h: number } = {
+    ox: 0,
+    oy: 0,
+    w: STAGE.w,
+    h: STAGE.h,
+  };
+  const measure = () => {
+    const r = frameEl.getBoundingClientRect();
+    if (!r.width || !innerWidth) return; // not laid out yet (e.g. a hidden tab)
+    const upp = STAGE.w / r.width;
+    viewport.ox = r.left * upp;
+    viewport.oy = r.top * upp;
+    viewport.w = innerWidth * upp;
+    viewport.h = innerHeight * upp;
+  };
+  measure();
+  window.addEventListener('resize', measure);
 
   let last = performance.now();
   gsap.ticker.add(() => {
@@ -102,9 +128,16 @@ function boot() {
     const d = Math.max(0, Math.min(walkLen, distanceAt(knots, p)));
     const pt = refs.walkPath.getPointAtLength(d);
 
-    walker.update(d, pt.x, pt.y, now);
+    const w = walker.update(d, pt.x, pt.y, now);
     camera.follow(pt.x, pt.y, dt);
+    thread.update(w.pinX, w.pinY, w.vx, w.facing, dt);
     ground.to(pt.x);
+    boil.update(
+      { x: camera.x - viewport.ox, y: camera.y - viewport.oy, w: viewport.w, h: viewport.h },
+      now,
+      dt,
+    );
+    cursor.update(now);
     chrome.update(p);
     trySnap(now);
   });

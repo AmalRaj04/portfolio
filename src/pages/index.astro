@@ -6,11 +6,12 @@ import '../styles/walk.css';
 import Chrome from '../components/Chrome.astro';
 import ProgressLine from '../components/ProgressLine.astro';
 import ChapterText from '../components/ChapterText.astro';
+import Cursor from '../components/Cursor.astro';
 import { site } from '../content/site';
 import { emphasize, formatRange, greeting, markAnchor, pad2 } from '../lib/text';
 import { innerArt } from '../lib/svg';
 import { withScarf } from '../lib/walker';
-import { SCROLL, layout } from '../walk/config';
+import { BOIL, SCROLL, layout } from '../walk/config';
 import { groundPathD, walkPathD } from '../walk/world';
 
 const { worldLength } = layout();
@@ -25,7 +26,8 @@ const frameNames = ['idle', ...Array.from({ length: 8 }, (_, i) => `walk-0${i + 
 const frames = frameNames.map((name) => {
   const raw = art[`../art/walker/${name}.svg`];
   if (!raw) throw new Error(`Missing walker frame: ${name}.svg`);
-  return { name, inner: innerArt(withScarf(raw)) };
+  // On the walk the scarf tail is a live rope (src/walk/thread.ts); frames carry only the wrap.
+  return { name, inner: innerArt(withScarf(raw, { tail: false })) };
 });
 
 const { about, experience, projects, contact, ui } = site;
@@ -46,21 +48,51 @@ const mailto = `mailto:${contact.email}`;
           aria-hidden="true"
           focusable="false"
         >
+          <defs>
+            {BOIL.seeds.map((seed, i) => (
+              <filter
+                id={`boil-${i}`}
+                filterUnits="userSpaceOnUse"
+                x="0"
+                y="-900"
+                width="1600"
+                height="1800"
+              >
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency={BOIL.baseFrequency}
+                  numOctaves={BOIL.octaves}
+                  seed={seed}
+                  result="noise"
+                />
+                <feDisplacementMap
+                  in="SourceGraphic"
+                  in2="noise"
+                  scale={BOIL.scale}
+                  xChannelSelector="R"
+                  yChannelSelector="G"
+                />
+              </filter>
+            ))}
+          </defs>
           <g class="world">
             <path class="walk-path" d={walkPathD(worldLength)} fill="none" stroke="none"></path>
-            <g data-part="line">
-              <path class="ground" d={groundPathD(worldLength)}></path>
-            </g>
-            <g class="scenes"></g>
-            <g class="walker">
-              {frames.map((f) => (
-                <g
-                  data-frame={f.name}
-                  transform="translate(-60 -360)"
-                  display={f.name === 'idle' ? undefined : 'none'}
-                  set:html={f.inner}
-                />
-              ))}
+            <g class="boil">
+              <g data-part="line">
+                <path class="ground" d={groundPathD(worldLength)}></path>
+              </g>
+              <g class="scenes"></g>
+              <g class="walker">
+                {frames.map((f) => (
+                  <g
+                    data-frame={f.name}
+                    transform="translate(-60 -360)"
+                    display={f.name === 'idle' ? undefined : 'none'}
+                    set:html={f.inner}
+                  />
+                ))}
+              </g>
+              <g class="thread" data-anim="thread-scarf"></g>
             </g>
           </g>
         </svg>
@@ -148,6 +180,7 @@ const mailto = `mailto:${contact.email}`;
   </main>
 
   <ProgressLine />
+  <Cursor />
 </Base>
 
 <script>
