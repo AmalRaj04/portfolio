@@ -81,52 +81,60 @@ ol {
   transform: none;
 }
 
-/* Line art conventions (SPEC.md › SVG conventions). Colour is applied here, never in the SVG. */
+/* Line art conventions (SPEC.md › SVG conventions). Colour is applied here, never in the SVG.
+   Inlined art carries data-part / data-anim (see src/lib/svg.ts).
+   Static drawings keep 1.75 px on screen; the walk stage overrides --sw so lines scale with it. */
 .art {
   color: var(--ink);
+  --sw: 1.75px;
+  --sw-hatch: 1.25px;
+  --ve: non-scaling-stroke;
 }
-.art [id='line'] * {
+.art [data-part='line'] * {
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--stroke);
+  stroke-width: var(--sw);
   stroke-linecap: round;
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+  vector-effect: var(--ve);
 }
-.art [id='fill'] * {
+.art [data-part='line'] g {
+  stroke: none;
+}
+.art [data-part='fill'] * {
   fill: currentColor;
   stroke: none;
 }
-.art [id='shadow'] * {
+.art [data-part='shadow'] * {
   fill: currentColor;
   stroke: none;
   opacity: var(--shadow-opacity);
 }
-.art [id='hatch'] * {
+.art [data-part='hatch'] * {
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--stroke-hatch);
+  stroke-width: var(--sw-hatch);
   stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
+  vector-effect: var(--ve);
 }
 /* The thread system is the only red. */
-.art [id='anim-scarf'],
-.art [id^='anim-thread'] {
+.art [data-anim='scarf'],
+.art [data-anim^='thread'] {
   color: var(--thread);
 }
-.art [id='anim-scarf'] .wrap {
+.art [data-anim='scarf'] .wrap {
   fill: currentColor;
   stroke: currentColor;
-  stroke-width: var(--stroke);
+  stroke-width: var(--sw);
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+  vector-effect: var(--ve);
 }
-.art [id='anim-scarf'] .tail,
-.art [id^='anim-thread'] path {
+.art [data-anim='scarf'] .tail,
+.art [data-anim^='thread'] path {
   fill: none;
   stroke: currentColor;
-  stroke-width: calc(var(--stroke) * 1.4);
+  stroke-width: calc(var(--sw) * 1.4);
   stroke-linecap: round;
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+  vector-effect: var(--ve);
 }

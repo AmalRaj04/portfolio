@@ -1,0 +1,17 @@
+---
+// A chapter's real HTML text, anchored to its scene's rest point and faded in and out with it.
+interface Props {
+  id: 'hello' | 'about' | 'experience' | 'projects' | 'contact';
+  class?: string;
+}
+const { id, class: className } = Astro.props;
+---
+
+<section
+  id={`chapter-${id}`}
+  class:list={['chapter-text', className]}
+  data-chapter-text={id}
+  aria-labelledby={`chapter-${id}-title`}
+>
+  <slot />
+</section>

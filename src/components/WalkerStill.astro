@@ -2,6 +2,7 @@
 // A still drawing of the Walker (idle pose) with the scarf attached at the neck anchor.
 import idle from '../art/walker/idle.svg?raw';
 import { withScarf } from '../lib/walker';
+import { innerArt } from '../lib/svg';
 
 interface Props {
   /** Rendered height in CSS px. */
@@ -9,10 +10,16 @@ interface Props {
   class?: string;
 }
 const { height = 180, class: className = '' } = Astro.props;
-const svg = withScarf(idle).replace(
-  '<svg ',
-  `<svg class="art walker-still ${className}" aria-hidden="true" focusable="false" height="${height}" width="${height / 3}" `,
-);
+const inner = innerArt(withScarf(idle));
 ---
 
-<Fragment set:html={svg} />
+<svg
+  class:list={['art', 'walker-still', className]}
+  viewBox="0 0 120 360"
+  overflow="visible"
+  width={height / 3}
+  height={height}
+  aria-hidden="true"
+  focusable="false"
+  set:html={inner}
+/>

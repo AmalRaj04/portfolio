@@ -7,3 +7,141 @@
   font-style: normal;
   font-display: swap;
 }
+
+/* ---------- The walk: pinned stage over a tall spacer ---------- */
+
+.walk {
+  position: relative;
+  height: calc(var(--walk-vh, 1000) * 1vh);
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+/* 16:9, letterboxed with paper. The world may draw past the frame into the paper margins. */
+.stage-frame {
+  position: relative;
+  width: min(100vw, 100svh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  /* 1.75 px at a 1440 px stage = 1.75 × 1600 / 1440 world units, so lines scale with the stage. */
+  --sw-world: 1.944px;
+  --sw-hatch-world: 1.389px;
+}
+
+.stage-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.stage .art {
+  --sw: var(--sw-world);
+  --sw-hatch: var(--sw-hatch-world);
+  --ve: none;
+}
+/* The Walker is drawn at 2× and scaled by 0.5, so its strokes are doubled to match. */
+.stage .walker {
+  --sw: calc(var(--sw-world) * 2);
+  --sw-hatch: calc(var(--sw-hatch-world) * 2);
+}
+
+/* ---------- Chapter text over the stage ---------- */
+
+.stage-texts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.chapter-text {
+  position: absolute;
+  left: 52%;
+  top: 13%;
+  width: min(440px, 44%);
+  display: grid;
+  gap: 1rem;
+  pointer-events: auto;
+  will-change: opacity, transform;
+}
+.chapter-text.is-hidden {
+  pointer-events: none;
+}
+/* Before the engine boots only Chapter I shows. */
+.chapter-text:not([data-chapter-text='hello']) {
+  opacity: 0;
+}
+.chapter-text .label {
+  margin-bottom: 0.25rem;
+}
+.chapter-text .title {
+  margin-bottom: 0.5rem;
+}
+.chapter-text .anchor {
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.text-hello {
+  top: 24%;
+  width: min(560px, 46%);
+}
+.text-hello .lede {
+  font-size: 1.25rem;
+}
+.roles,
+.project-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.roles li {
+  display: grid;
+}
+.roles .role {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.project-list li {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+}
+.project-list a {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+.chapter-text .email {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1rem + 2vw, 2.75rem);
+  line-height: 1.1;
+}
+.chapter-text .email a {
+  text-decoration-color: var(--thread);
+}
+.chapter-text .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+}
+.footer-line {
+  margin-top: 1rem;
+  color: var(--ink-soft);
+}
+
+.scroll-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 4.5rem;
+  transform: translateX(-50%);
+  margin: 0;
+  color: var(--ink-soft);
+}

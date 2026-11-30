@@ -1,47 +1,155 @@
 ---
-// TODO (milestone 2): the walk. For now: the Chapter I opening state (a breathing red dot)
-// and the way to the plain view.
+// The walk. A pinned stage over a tall spacer; scroll walks the Walker through the world.
+// All chapter content is real HTML in document order; the world SVG is decoration (aria-hidden).
 import Base from '../layouts/Base.astro';
 import '../styles/walk.css';
+import Chrome from '../components/Chrome.astro';
+import ProgressLine from '../components/ProgressLine.astro';
+import ChapterText from '../components/ChapterText.astro';
 import { site } from '../content/site';
+import { emphasize, formatRange, greeting, markAnchor, pad2 } from '../lib/text';
+import { innerArt } from '../lib/svg';
+import { withScarf } from '../lib/walker';
+import { SCROLL, layout } from '../walk/config';
+import { groundPathD, walkPathD } from '../walk/world';
+
+const { worldLength } = layout();
+
+// Walker frames: every frame is inlined once and swapped by the engine (flip-book).
+const art = import.meta.glob<string>('../art/walker/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const frameNames = ['idle', ...Array.from({ length: 8 }, (_, i) => `walk-0${i + 1}`)];
+const frames = frameNames.map((name) => {
+  const raw = art[`../art/walker/${name}.svg`];
+  if (!raw) throw new Error(`Missing walker frame: ${name}.svg`);
+  return { name, inner: innerArt(withScarf(raw)) };
+});
+
+const { about, experience, projects, contact, ui } = site;
+const featured = projects.filter((p) => p.featured).slice(0, 6);
+const mailto = `mailto:${contact.email}`;
 ---
 
 <Base title={`${site.name}: ${site.tagline}`}>
-  <a class="skip-link" href="/plain">
-    {site.ui.skipWalk}
-  </a>
-  <main class="holding">
-    <h1 class="visually-hidden">{site.name}</h1>
-    <span class="dot" aria-hidden="true"></span>
-    <p class="mono">
-      {site.ui.walkPending} <a href="/plain">{site.ui.skipWalk}</a>
-    </p>
+  <Chrome />
+
+  <main class="walk" style={`--walk-vh: ${SCROLL.lengthVh}`}>
+    <div class="stage">
+      <div class="stage-frame">
+        <svg
+          class="stage-svg art"
+          viewBox="0 0 1600 900"
+          preserveAspectRatio="xMidYMid meet"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <g class="world">
+            <path class="walk-path" d={walkPathD(worldLength)} fill="none" stroke="none"></path>
+            <g data-part="line">
+              <path class="ground" d={groundPathD(worldLength)}></path>
+            </g>
+            <g class="scenes"></g>
+            <g class="walker">
+              {frames.map((f) => (
+                <g
+                  data-frame={f.name}
+                  transform="translate(-60 -360)"
+                  display={f.name === 'idle' ? undefined : 'none'}
+                  set:html={f.inner}
+                />
+              ))}
+            </g>
+          </g>
+        </svg>
+
+        <div class="stage-texts">
+          <ChapterText id="hello" class="text-hello">
+            <p class="label">{site.hello.label}</p>
+            <h1
+              id="chapter-hello-title"
+              class="display"
+              set:html={greeting(site.hello.greeting, site.name)}
+            />
+            <p class="lede">{site.tagline}</p>
+          </ChapterText>
+
+          <ChapterText id="about">
+            <p class="label">{about.label}</p>
+            <h2 id="chapter-about-title" class="title" set:html={emphasize(about.title)} />
+            {about.paragraphs.map((p) => (
+              <p set:html={markAnchor(p, about.marginNote.anchor)} />
+            ))}
+            <p class="mono">currently: {about.currently.join(' · ')}</p>
+          </ChapterText>
+
+          <ChapterText id="experience">
+            <p class="label">{site.experienceSection.label}</p>
+            <h2
+              id="chapter-experience-title"
+              class="title"
+              set:html={emphasize(site.experienceSection.title)}
+            />
+            <ol class="roles">
+              {[...experience].reverse().map((r) => (
+                <li>
+                  <span class="role">{r.role}</span>
+                  <span>{r.org}</span>
+                  <span class="mono">{formatRange(r.start, r.end, ui.present)}</span>
+                </li>
+              ))}
+            </ol>
+          </ChapterText>
+
+          <ChapterText id="projects">
+            <p class="label">{site.projectsSection.label}</p>
+            <h2
+              id="chapter-projects-title"
+              class="title"
+              set:html={emphasize(site.projectsSection.title)}
+            />
+            <ul class="project-list">
+              {featured.map((p) => (
+                <li>
+                  <span class="mono">no. {pad2(p.no)}</span>
+                  <a href={`/work/${p.slug}`}>{p.title}</a>
+                </li>
+              ))}
+            </ul>
+            <p class="mono">
+              <a href="/work">{ui.backRoom}</a>
+            </p>
+          </ChapterText>
+
+          <ChapterText id="contact">
+            <p class="label">{contact.label}</p>
+            <h2 id="chapter-contact-title" class="title" set:html={emphasize(contact.title)} />
+            <p class="email">
+              <a href={mailto}>{contact.email}</a>
+            </p>
+            <ul class="mono links">
+              {contact.links.map((l) => (
+                <li>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))}
+            </ul>
+            <p>{contact.closing}</p>
+            <p class="mono footer-line">{ui.footer}</p>
+          </ChapterText>
+        </div>
+      </div>
+      <p class="scroll-hint mono" aria-hidden="true">
+        {site.hello.scrollHint}
+      </p>
+    </div>
   </main>
+
+  <ProgressLine />
 </Base>
 
-<style>
-  .holding {
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    align-content: center;
-    gap: 3rem;
-  }
-  .dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--thread);
-    animation: breathe 2.4s ease-in-out infinite;
-  }
-  @keyframes breathe {
-    50% {
-      transform: scale(1.15);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dot {
-      animation: none;
-    }
-  }
-</style>
+<script>
+  import '../walk/main';
+</script>

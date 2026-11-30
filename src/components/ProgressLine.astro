@@ -1,0 +1,74 @@
+---
+// The progress line: a 1 px rule with stop names under it and a red dot riding at the current progress.
+import { site } from '../content/site';
+
+const ids = ['hello', 'about', 'experience', 'projects', 'contact'] as const;
+---
+
+<nav class="progress" aria-label="Stops on the walk">
+  <div class="progress-track">
+    <span class="progress-rule" aria-hidden="true"></span>
+    <span class="progress-dot" aria-hidden="true"></span>
+    {ids.map((id, i) => (
+      <button type="button" class="progress-stop" data-stop={id}>
+        {site.ui.stops[i]}
+      </button>
+    ))}
+  </div>
+</nav>
+
+<style>
+  .progress {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 50;
+    padding: 0 4rem 1.1rem;
+  }
+  .progress-track {
+    position: relative;
+    height: 2.1rem;
+  }
+  .progress-rule {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: var(--ink-faint);
+  }
+  .progress-dot {
+    position: absolute;
+    top: -3px;
+    left: calc(var(--p, 0) * 100%);
+    width: 7px;
+    height: 7px;
+    margin-left: -3.5px;
+    border-radius: 50%;
+    background: var(--thread);
+  }
+  .progress-stop {
+    position: absolute;
+    top: 0.45rem;
+    left: calc(var(--at, 0) * 100%);
+    transform: translateX(-50%);
+    padding: 0.15rem 0.35rem;
+    border: 0;
+    background: none;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.6875rem; /* 11 px */
+    letter-spacing: 0.02em;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .progress-stop[aria-current] {
+    color: var(--ink);
+  }
+  .progress-stop:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--thread);
+    text-underline-offset: 0.2em;
+  }
+  .progress-stop:focus-visible {
+    outline: 1.5px solid var(--ink);
+    outline-offset: 2px;
+  }
+</style>
