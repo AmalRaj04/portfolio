@@ -1,0 +1,9 @@
+/* Styles only the walk page needs. Caveat is used for the 1–2 margin notes and `copied!`,
+   all on the walk page, so it is never declared on /plain or project pages. */
+@font-face {
+  font-family: 'Caveat';
+  src: url('/fonts/caveat-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
