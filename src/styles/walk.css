@@ -427,8 +427,9 @@ html.js.intro-ready .scroll-hint {
 .frame-outline .outline {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 1.3;
+  stroke-width: 1.75px;
   stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
 .frame-outline .trace {
   fill: none;
@@ -573,4 +574,182 @@ html.js.intro-ready .scroll-hint {
 .reflection {
   opacity: 0.35;
   pointer-events: none;
+}
+
+/* ---------- Stacked layout: phones, reduced motion, and no JavaScript ----------
+   No pinned walk: each chapter is its finished drawing above its text, in normal flow. */
+:is(html:not(.js), html.stack-mode) .walk {
+  height: auto;
+  position: relative;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 5.5rem 24px 7rem;
+}
+:is(html:not(.js), html.stack-mode) .stage {
+  position: relative;
+  z-index: 1;
+  height: auto;
+  overflow: visible;
+  display: block;
+}
+:is(html:not(.js), html.stack-mode) .stage-frame {
+  width: auto;
+  aspect-ratio: auto;
+}
+:is(html:not(.js), html.stack-mode)
+  :is(.stage-svg, .dusk, .book-caption, .scroll-hint, .note-arrow, .skill-note) {
+  display: none;
+}
+:is(html:not(.js), html.stack-mode) .stage-texts {
+  position: static;
+  display: grid;
+  gap: 6rem;
+  pointer-events: auto;
+}
+:is(html:not(.js), html.stack-mode) .chapter-text {
+  position: static;
+  width: auto;
+  left: auto;
+  top: auto;
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+:is(html:not(.js), html.stack-mode) .chapter-text > *,
+:is(html:not(.js), html.stack-mode)
+  :is(
+    .landing-card,
+    .vine-skill,
+    .stall-frame,
+    .chalk,
+    .back-room-link,
+    .stairs-head,
+    .stall-head
+  ) {
+  opacity: 1 !important;
+  transform: none !important;
+  translate: none !important;
+}
+.stack-slot {
+  display: none;
+}
+html.stack-mode .stack-slot {
+  display: block;
+  width: 100%;
+  max-height: 62vh;
+  margin: 0 0 1.5rem;
+}
+html.stack-mode .stack-figure {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+:is(html:not(.js), html.stack-mode) .margin-note {
+  position: static;
+  margin-top: 0.5rem;
+}
+:is(html:not(.js), html.stack-mode) :is(.landing-cards, .vine-skills, .stall-frames) {
+  position: static;
+  width: auto;
+  height: auto;
+}
+:is(html:not(.js), html.stack-mode) .landing-cards {
+  display: grid;
+  gap: 2rem;
+  margin-top: 1rem;
+}
+:is(html:not(.js), html.stack-mode) .landing-card {
+  position: static;
+  width: auto;
+  visibility: visible;
+  pointer-events: auto;
+}
+:is(html:not(.js), html.stack-mode) .vine-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+:is(html:not(.js), html.stack-mode) .vine-skill {
+  position: static;
+  margin: 0;
+}
+:is(html:not(.js), html.stack-mode) .stall-frames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 220px));
+  gap: 2rem 1rem;
+  margin-top: 0.5rem;
+}
+:is(html:not(.js), html.stack-mode) .stall-frame {
+  position: static;
+  width: auto;
+}
+:is(html:not(.js), html.stack-mode) .chalk {
+  position: static;
+  width: auto;
+  justify-content: flex-start;
+  gap: 0.25rem 0.75rem;
+}
+:is(html:not(.js), html.stack-mode) .chalk button {
+  color: var(--ink-soft);
+}
+:is(html:not(.js), html.stack-mode) .chalk button[aria-pressed='true'] {
+  color: var(--ink);
+}
+:is(html:not(.js), html.stack-mode) .chalk button:focus-visible {
+  outline-color: var(--ink);
+}
+:is(html:not(.js), html.stack-mode) .back-room-link {
+  position: static;
+}
+:is(html:not(.js), html.stack-mode) .email-underline path {
+  stroke-dashoffset: 0;
+}
+:is(html:not(.js), html.stack-mode) .text-hello .lede {
+  font-size: 1.15rem;
+}
+html.stack-mode .progress {
+  padding-top: 1.25rem;
+  background: linear-gradient(transparent, var(--paper) 45%);
+}
+html.stack-mode .chrome-top {
+  background: linear-gradient(var(--paper) 60%, transparent);
+}
+html:not(.js) :is(.progress, .chalk, .walk-again) {
+  display: none;
+}
+.mobile-walk {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+@media (max-width: 767px) {
+  .chrome-top {
+    padding: 1rem 24px;
+    background: linear-gradient(var(--paper) 60%, transparent);
+  }
+  .chrome-right {
+    gap: 1rem;
+  }
+  .progress {
+    padding: 0 24px 0.75rem;
+    background: linear-gradient(transparent, var(--paper) 40%);
+  }
+  .progress-stop {
+    font-size: 0.75rem;
+  }
+}
+.walk-again:focus-visible,
+.progress-stop:focus-visible,
+.chrome-name:focus-visible {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.frame-link:focus-visible .frame-pic {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 5px;
 }

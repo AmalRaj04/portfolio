@@ -1,6 +1,12 @@
 ---
 // The progress line: a 1 px rule with stop names under it and a red dot riding at the current progress.
 import { site } from '../content/site';
+import { layout } from '../walk/config';
+
+// Stop positions are rendered here (each chapter's rest point) so nothing moves when scripts run.
+const rests = Object.fromEntries(
+  layout(site.experience.length).chapters.map((c) => [c.id, c.rest]),
+) as Record<string, number>;
 
 const ids = ['hello', 'about', 'experience', 'projects', 'contact'] as const;
 ---
@@ -10,7 +16,12 @@ const ids = ['hello', 'about', 'experience', 'projects', 'contact'] as const;
     <span class="progress-rule" aria-hidden="true"></span>
     <span class="progress-dot" aria-hidden="true"></span>
     {ids.map((id, i) => (
-      <button type="button" class="progress-stop" data-stop={id}>
+      <button
+        type="button"
+        class="progress-stop"
+        data-stop={id}
+        style={`--at: ${(rests[id] ?? i / (ids.length - 1)).toFixed(4)}`}
+      >
         {site.ui.stops[i]}
       </button>
     ))}

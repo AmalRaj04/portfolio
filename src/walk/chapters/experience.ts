@@ -392,6 +392,7 @@ export const experience: Chapter = {
 
     // The rooftop: from the last banister down to the street (placeholder, drawn by code).
     const roof = document.createElementNS(SVGNS, 'g');
+    roof.setAttribute('class', 'roof');
     const O = g.O;
     const R = g.roofEnd;
     const tiles: string[] = [];

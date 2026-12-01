@@ -200,6 +200,7 @@ export function createThread(group: SVGGElement) {
     points: () => pts.map((p) => ({ x: p.x, y: p.y })),
     /** Rope as one smooth path string, optionally reversed (tail end first). */
     pathD(reversed = false) {
+      if (pts.length < 2) return '';
       const list = reversed ? [...pts].reverse() : pts;
       const f = (v: number) => v.toFixed(1);
       let d = `M${f(list[0].x)} ${f(list[0].y)}`;

@@ -471,3 +471,29 @@ export const PIER = {
   /** Paper plane outline, one line, nose toward +x (world units). */
   planeD: 'M-12 9 L14 0 L-12 -8 L-6 0 L-12 9 M-6 0 L14 0',
 } as const;
+
+/**
+ * The stacked layout's figure frames (world units): each chapter's finished drawing is shown in
+ * this box. Fixed at build time so the page reserves the space and nothing shifts when it fills.
+ */
+export function figureBox(
+  id: ChapterId,
+  restX: number,
+  stairs: StairsBeats | null,
+): { x: number; y: number; w: number; h: number } {
+  switch (id) {
+    case 'hello':
+      return { x: restX - 150, y: -430, w: 310, h: 460 };
+    case 'about':
+      return { x: restX - 340, y: -560, w: 560, h: 600 };
+    case 'experience': {
+      if (!stairs) return { x: restX - 300, y: -300, w: 600, h: 340 };
+      const b = stairs.geometry.bbox;
+      return { x: b.x0 - 60, y: b.y0 - 40, w: b.x1 - b.x0 + 120, h: b.y1 - b.y0 + 80 };
+    }
+    case 'projects':
+      return { x: restX - 920, y: -690, w: 1050, h: 720 };
+    default:
+      return { x: restX - 720, y: -185, w: 1150, h: 290 };
+  }
+}

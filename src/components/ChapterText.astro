@@ -5,8 +5,10 @@ interface Props {
   class?: string;
   /** The chapter reveals its own lines (Chapter V shows the email first, the rest after the plane). */
   customReveal?: boolean;
+  /** Aspect ratio of the stacked layout's figure (filled by script; the space is reserved here). */
+  figure?: { w: number; h: number };
 }
-const { id, class: className, customReveal = false } = Astro.props;
+const { id, class: className, customReveal = false, figure } = Astro.props;
 ---
 
 <section
@@ -16,5 +18,13 @@ const { id, class: className, customReveal = false } = Astro.props;
   data-custom-reveal={customReveal ? '' : undefined}
   aria-labelledby={`chapter-${id}-title`}
 >
+  {figure && (
+    <div
+      class="stack-slot"
+      data-figure={id}
+      aria-hidden="true"
+      style={`aspect-ratio: ${Math.round(figure.w)} / ${Math.round(figure.h)}`}
+    />
+  )}
   <slot />
 </section>

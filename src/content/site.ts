@@ -203,5 +203,7 @@ export const site: SiteContent = {
     bookLabel: 'In the book on the bench:',
     usedAt: 'used at:',
     filterLabel: 'Show projects tagged',
+    ogAlt:
+      'A hand-drawn figure in a long coat with a red scarf whose thread drifts into a paper plane.',
   },
 };

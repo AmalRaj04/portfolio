@@ -13,10 +13,14 @@ import { Picture } from 'astro:assets';
 import { projectImage } from '../lib/images';
 import { innerArt } from '../lib/svg';
 import { withScarf } from '../lib/walker';
-import { BOIL, SCROLL, layout } from '../walk/config';
+import { BOIL, SCROLL, figureBox, layout } from '../walk/config';
 import { groundPathD, walkPathD } from '../walk/world';
 
-const { groundEndX, points } = layout(site.experience.length);
+const { groundEndX, points, chapters, stairs } = layout(site.experience.length);
+// Figure frames for the stacked layout (phones, reduced motion), reserved in the page.
+const fig = Object.fromEntries(
+  chapters.map((c) => [c.id, figureBox(c.id, c.restX, stairs)]),
+) as Record<string, { w: number; h: number }>;
 
 // Walker frames: every frame is inlined once and swapped by the engine (flip-book).
 const art = import.meta.glob<string>('../art/walker/*.svg', {
@@ -48,7 +52,17 @@ const mailto = `mailto:${contact.email}`;
 
 <Base title={`${site.name}: ${site.tagline}`}>
   <script is:inline slot="head">
-    document.documentElement.classList.add('js');
+    // Decided before first paint: phones (< 768 px) and reduced motion get the stacked layout.
+    (function () {
+      const c = document.documentElement.classList;
+      c.add('js');
+      if (
+        matchMedia('(max-width: 767px)').matches ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        c.add('stack-mode');
+      }
+    })();
   </script>
   <Chrome />
 
@@ -113,7 +127,7 @@ const mailto = `mailto:${contact.email}`;
         </svg>
 
         <div class="stage-texts">
-          <ChapterText id="hello" class="text-hello">
+          <ChapterText figure={fig.hello} id="hello" class="text-hello">
             <p class="label">{site.hello.label}</p>
             <h1
               id="chapter-hello-title"
@@ -123,7 +137,7 @@ const mailto = `mailto:${contact.email}`;
             <p class="lede">{site.tagline}</p>
           </ChapterText>
 
-          <ChapterText id="about">
+          <ChapterText figure={fig.about} id="about">
             <p class="label">{about.label}</p>
             <h2 id="chapter-about-title" class="title" set:html={emphasize(about.title)} />
             {about.paragraphs.map((p) => (
@@ -140,7 +154,7 @@ const mailto = `mailto:${contact.email}`;
             </svg>
           </ChapterText>
 
-          <ChapterText id="experience" class="text-experience">
+          <ChapterText figure={fig.experience} id="experience" class="text-experience">
             <div class="stairs-head">
               <p class="label">{site.experienceSection.label}</p>
               <h2
@@ -181,7 +195,7 @@ const mailto = `mailto:${contact.email}`;
             <p class="skill-note mono" aria-hidden="true"></p>
           </ChapterText>
 
-          <ChapterText id="projects" class="text-projects">
+          <ChapterText figure={fig.projects} id="projects" class="text-projects">
             <div class="stall-head">
               <p class="label">{site.projectsSection.label}</p>
               <h2
@@ -259,7 +273,7 @@ const mailto = `mailto:${contact.email}`;
             </p>
           </ChapterText>
 
-          <ChapterText id="contact" class="text-contact" customReveal>
+          <ChapterText figure={fig.contact} id="contact" class="text-contact" customReveal>
             <p class="label">{contact.label}</p>
             <h2 id="chapter-contact-title" class="title" set:html={emphasize(contact.title)} />
             <p class="email">
@@ -309,5 +323,5 @@ const mailto = `mailto:${contact.email}`;
 </Base>
 
 <script>
-  import '../walk/main';
+  import '../walk/boot';
 </script>

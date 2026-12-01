@@ -92,7 +92,7 @@ function flyPlane() {
   tl.call(
     () => {
       start = { x: ctx.pin.x + 12, y: ctx.pin.y - 14 };
-      planePath.setAttribute('d', ctx.thread.pathD());
+      planePath.setAttribute('d', ctx.thread.pathD() || PIER.planeD);
       plane.removeAttribute('transform');
       plane.style.display = '';
       ctx.thread.setVisible(false);

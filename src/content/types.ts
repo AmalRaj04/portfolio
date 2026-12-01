@@ -99,5 +99,7 @@ export interface SiteContent {
     usedAt: string;
     /** Label for the chalkboard filter buttons (screen readers). */
     filterLabel: string;
+    /** Alt text for the link-preview image. */
+    ogAlt: string;
   };
 }

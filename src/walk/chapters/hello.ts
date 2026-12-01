@@ -137,8 +137,10 @@ function playIntro() {
   // path is simply hidden at the end of the handover).
   tl.call(
     () => {
+      const rope = ctx.thread.pathD(true);
+      if (!rope) return; // the rope hasn't started yet (e.g. a background tab): just hand over
       gsap.to(introPath, {
-        morphSVG: { shape: ctx.thread.pathD(true) },
+        morphSVG: { shape: rope },
         duration: T.handover,
         ease: 'power1.inOut',
       });

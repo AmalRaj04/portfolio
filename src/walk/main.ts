@@ -1,8 +1,7 @@
-// Boots the walk: Lenis smooth scroll, ScrollTrigger, the master timeline, and the per-frame loop.
+// Boots the walk: Lenis smooth scroll, a scrubbed master timeline, and the per-frame loop.
 // Chapters I and II load with the page; III to V load when the camera gets within 2 viewports.
 
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';
 import Lenis from 'lenis';
@@ -25,7 +24,7 @@ import { hello } from './chapters/hello';
 import { mountTransits, resetTransits, updateTransits } from './chapters/transits';
 import { about } from './chapters/about';
 
-gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, MorphSVGPlugin);
+gsap.registerPlugin(DrawSVGPlugin, MorphSVGPlugin);
 
 /** Chapters run their idle loops only within 1.5 viewports of the camera… */
 const IDLE_RANGE = 1.5;
@@ -51,7 +50,6 @@ function boot() {
 
   // Smooth scroll.
   const lenis = new Lenis({ autoRaf: false });
-  lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
 
@@ -61,13 +59,18 @@ function boot() {
   master.to(state, { progress: 1, duration: 1 }, 0);
   chapters.forEach((c) => master.addLabel(`rest-${c.id}`, c.rest));
 
-  const st = ScrollTrigger.create({
-    trigger: walkEl,
-    start: 'top top',
-    end: 'bottom bottom',
-    scrub: SCROLL.scrub,
-    animation: master,
-  });
+  // Scroll → progress, scrubbed: the timeline eases toward the scroll position and catches up in
+  // about a second (what ScrollTrigger's scrub: 1 did, without shipping ScrollTrigger).
+  const st = { start: 0, end: 1, progress: 0, smooth: 0 };
+  const measureScroll = () => {
+    st.start = walkEl.offsetTop;
+    st.end = Math.max(st.start + 1, walkEl.offsetTop + walkEl.offsetHeight - innerHeight);
+    st.progress = Math.max(0, Math.min(1, (lenis.scroll - st.start) / (st.end - st.start)));
+  };
+  measureScroll();
+  st.smooth = st.progress;
+  window.addEventListener('resize', measureScroll);
+  lenis.on('scroll', measureScroll);
   const scrollFor = (p: number) => st.start + p * (st.end - st.start);
   const goTo = (p: number, duration: number = SCROLL.stopJumpS) =>
     lenis.scrollTo(scrollFor(p), { duration, easing: powerInOut });
@@ -242,6 +245,11 @@ function boot() {
     const dt = Math.min(100, now - last);
     last = now;
 
+    // Scrub toward the scroll position (time constant ≈ 0.3 s, settled in about 1 s).
+    st.smooth += (st.progress - st.smooth) * (1 - Math.exp(-dt / (SCROLL.scrub * 300)));
+    if (Math.abs(st.progress - st.smooth) < 1e-5) st.smooth = st.progress;
+    if (master.progress() !== st.smooth) master.progress(st.smooth);
+
     const p = state.progress;
     const d = Math.max(0, Math.min(walkLen, distanceAt(knots, p)));
     const pt = refs.walkPath.getPointAtLength(d);
@@ -328,7 +336,7 @@ function boot() {
     Object.assign(window, { __walk: { lenis, st, state, chapters, stairs, goTo, loaded, ctx } });
   }
 
-  document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  document.fonts?.ready.then(measureScroll);
   document.documentElement.classList.add('walk-ready');
 }
 

@@ -11,10 +11,14 @@ export function neckAnchor(svg: string): { x: number; y: number } {
   return { x, y };
 }
 
+/** The still scarf tail, relative to the neck anchor (also used by the stacked layout's figures). */
+export const SCARF_TAIL_D =
+  'M-8 2 C-16 4 -22 12 -30 13 C-38 14 -43 7 -50 9 C-54 10.5 -57 14 -60 13';
+
 /** Scarf at rest in a light wind, in coordinates relative to the neck anchor. Tail blows back (left). */
 const SCARF = `
   <path class="wrap" d="M-8 -5 C-4 -1 5 -1 9 -5 L10 3 C5 7.5 -5 7.5 -10 3 Z"/>
-  <path class="tail" d="M-8 2 C-16 4 -22 12 -30 13 C-38 14 -43 7 -50 9 C-54 10.5 -57 14 -60 13"/>`;
+  <path class="tail" d="${SCARF_TAIL_D}"/>`;
 
 const WRAP_ONLY = SCARF.replace(/\s*<path class="tail"[^>]*>/, '');
 
