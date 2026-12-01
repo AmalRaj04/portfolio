@@ -21,9 +21,9 @@ export function groundPathD(worldLength: number, seed = 11): string {
   return `${d} L${x1} 0`;
 }
 
-/** The hidden walk path. Flat for now; the staircase is added in milestone 5. */
-export function walkPathD(worldLength: number): string {
-  return `M0 0 H${worldLength}`;
+/** The hidden walk path: flat stretches, the zig-zag staircase and the rooftop slope. */
+export function walkPathD(points: { x: number; y: number }[]): string {
+  return `M${points.map((p) => `${Math.round(p.x * 10) / 10} ${Math.round(p.y * 10) / 10}`).join(' L')}`;
 }
 
 export interface WorldRefs {

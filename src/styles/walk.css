@@ -232,3 +232,94 @@ html.js.intro-ready .scroll-hint {
 .book-caption.is-visible {
   opacity: 1;
 }
+
+/* ---------- Chapter III: the staircase ---------- */
+/* Line weight stays constant while the camera zooms out for the overview. */
+.stage-frame {
+  --sw-world: calc(1.944px / var(--cam-zoom, 1));
+  --sw-hatch-world: calc(1.389px / var(--cam-zoom, 1));
+}
+.text-experience {
+  pointer-events: none;
+}
+.stairs-head {
+  display: grid;
+  gap: 1rem;
+}
+.landing-cards,
+.vine-skills {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+}
+.landing-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 320px;
+  display: grid;
+  gap: 0.35rem;
+  pointer-events: auto;
+  opacity: 0;
+}
+.landing-card.is-off {
+  pointer-events: none;
+}
+.landing-card:focus-visible {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 8px;
+}
+.card-role {
+  font-size: var(--size-role);
+  line-height: 1.15;
+}
+.card-org {
+  color: var(--ink);
+}
+.card-lines {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.4rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.vine-skill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -0.8em 0 0 0.4rem;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out) 0.2s;
+  pointer-events: auto;
+}
+.vine-skill.to-left {
+  translate: calc(-100% - 0.8rem) 0;
+}
+.vine-skill.is-open {
+  opacity: 1;
+}
+.vine-skill.is-hover {
+  color: var(--ink);
+}
+.skill-note {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--paper);
+  padding: 0.1rem 0.35rem;
+  opacity: 0;
+  transition: opacity var(--dur-hover) var(--ease-out);
+  pointer-events: none;
+}
+.skill-note.is-visible {
+  opacity: 1;
+}
+.vine-leaf {
+  pointer-events: all;
+}

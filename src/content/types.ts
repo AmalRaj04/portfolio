@@ -95,5 +95,7 @@ export interface SiteContent {
     walkPending: string;
     /** Screen-reader lead-in for the book spreads on the bench. */
     bookLabel: string;
+    /** Lead-in for the note on a vine leaf: 'used at: Org A, Org B'. */
+    usedAt: string;
   };
 }

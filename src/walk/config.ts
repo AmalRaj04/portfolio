@@ -72,6 +72,13 @@ interface ChapterSegment {
   hold: [number, number];
 }
 
+/** Chapter III: its geometry comes from the number of roles in site.ts (one landing each). */
+interface StairsSegment {
+  kind: 'stairs';
+  id: 'experience';
+  share: number;
+}
+
 interface TransitSegment {
   kind: 'transit';
   id: string;
@@ -79,7 +86,14 @@ interface TransitSegment {
   length: number;
 }
 
-export type Segment = ChapterSegment | TransitSegment;
+/** The rooftop after the stairs: slopes from the top landing down to the street. */
+interface RoofSegment {
+  kind: 'roof';
+  id: 'rooftop';
+  share: number;
+}
+
+export type Segment = ChapterSegment | StairsSegment | TransitSegment | RoofSegment;
 
 // Shares from SPEC.md › Scroll mapping (sum = 100). Transits are about 0.6 viewport widths.
 export const SEGMENTS: Segment[] = [
@@ -87,13 +101,97 @@ export const SEGMENTS: Segment[] = [
   { kind: 'transit', id: 'puddle', share: 4, length: 960 },
   { kind: 'chapter', id: 'about', share: 14, length: 2200, restAt: 0.45, hold: [0.3, 0.75] },
   { kind: 'transit', id: 'birds', share: 4, length: 960 },
-  // Flat in milestone 2; becomes the vertical staircase in milestone 5.
-  { kind: 'chapter', id: 'experience', share: 30, length: 2600, restAt: 0.45, hold: [0.3, 0.8] },
-  { kind: 'transit', id: 'rooftop', share: 4, length: 960 },
+  { kind: 'stairs', id: 'experience', share: 30 },
+  { kind: 'roof', id: 'rooftop', share: 4 },
   { kind: 'chapter', id: 'projects', share: 22, length: 2600, restAt: 0.45, hold: [0.3, 0.8] },
   { kind: 'transit', id: 'boat', share: 2, length: 960 },
   { kind: 'chapter', id: 'contact', share: 12, length: 1560, restAt: 0.55, hold: [0.45, 1] },
 ];
+
+/**
+ * The staircase. Treads match the climb frames (drawn for 2× these). Each flight has `steps`
+ * treads and ends in a landing; flights zig-zag, and the last one always goes right so the
+ * Walker steps off toward the street. stairs.svg is drawn for exactly these numbers.
+ */
+export const STAIRS = {
+  run: 29,
+  rise: 18,
+  steps: 14,
+  /** Flat walk from the chapter start to the first step. */
+  approach: 500,
+  /** Handrail height above the stair line. */
+  railHeight: 80,
+  /** On each landing the Walker stops this far past the last step (the next flight starts here). */
+  pause: 40,
+  /** Landing slab length past the last step; the banister post stands at its end. */
+  landing: 150,
+  /** Landing object and text card, measured outward from the last step. */
+  objectAt: 100,
+  cardAt: 180,
+  /** Rooftop slope (rise over run) from the top landing down to the street. */
+  roofSlope: 0.55,
+  /** Scroll split inside the chapter (fractions of its share). Per landing: flight, then hold. */
+  split: { approach: 0.08, overview: 0.12, exit: 0.05, flight: 0.6 },
+  /** Camera zoom-out for the overview beat: fit the staircase with this margin. */
+  overviewMargin: 140,
+} as const;
+
+export interface Pt {
+  x: number;
+  y: number;
+}
+
+export interface Flight {
+  /** Bottom of the flight (on the ground or the previous landing). */
+  S: Pt;
+  /** Top step (landing level). */
+  E: Pt;
+  /** Where the Walker pauses on the landing; the next flight starts here. */
+  P: Pt;
+  /** 1 = climbs to the right, -1 = to the left. */
+  dir: 1 | -1;
+}
+
+export interface StairsGeometry {
+  base: Pt;
+  flights: Flight[];
+  /** Banister post at the far end of the top landing, where he steps onto the roof. */
+  O: Pt;
+  /** Bottom of the rooftop slope, back on the street. */
+  roofEnd: Pt;
+  bbox: { x0: number; x1: number; y0: number; y1: number };
+}
+
+export function stairsGeometry(roles: number, x0: number): StairsGeometry {
+  const fr = STAIRS.steps * STAIRS.run;
+  const fh = STAIRS.steps * STAIRS.rise;
+  const base = { x: x0 + STAIRS.approach, y: 0 };
+  const flights: Flight[] = [];
+  let S: Pt = base;
+  for (let i = 0; i < roles; i++) {
+    const dir: 1 | -1 = (roles - 1 - i) % 2 === 0 ? 1 : -1;
+    const E = { x: S.x + dir * fr, y: S.y - fh };
+    const P = { x: E.x + dir * STAIRS.pause, y: E.y };
+    flights.push({ S, E, P, dir });
+    S = P;
+  }
+  const last = flights[flights.length - 1];
+  const O = last ? { x: last.E.x + STAIRS.landing, y: last.E.y } : { ...base };
+  const roofEnd = { x: O.x + Math.abs(O.y) / STAIRS.roofSlope, y: 0 };
+  const xs = flights.flatMap((f) => [f.S.x, f.E.x + f.dir * STAIRS.landing]).concat(base.x, O.x);
+  return {
+    base,
+    flights,
+    O,
+    roofEnd,
+    bbox: {
+      x0: Math.min(...xs),
+      x1: Math.max(...xs),
+      y0: Math.min(O.y, ...flights.map((f) => f.E.y)) - STAIRS.railHeight - 40,
+      y1: 0,
+    },
+  };
+}
 
 export interface ChapterRange {
   id: ChapterId;
@@ -104,10 +202,25 @@ export interface ChapterRange {
   /** Rest point (snap target) and the hold around it. */
   rest: number;
   hold: [number, number];
-  /** World x range and rest x. */
+  /** When the chapter's text block is on (defaults to the hold). */
+  textRange?: [number, number];
+  /** World x range, and the rest point in world units. */
   x0: number;
   x1: number;
   restX: number;
+  restY: number;
+}
+
+/** Chapter III's beats along the scroll. */
+export interface StairsBeats {
+  geometry: StairsGeometry;
+  approach: [number, number];
+  landings: { flight: [number, number]; hold: [number, number] }[];
+  overview: [number, number];
+  exit: [number, number];
+  roof: [number, number];
+  /** Path distance where the climb starts and where each flight starts. */
+  flightD: { start: number; end: number; dir: 1 | -1 }[];
 }
 
 export interface Knot {
@@ -115,43 +228,111 @@ export interface Knot {
   d: number;
 }
 
-/** Derived layout: progress → distance knots, chapter ranges and rest points. */
-export function layout(segments: Segment[] = SEGMENTS) {
+/**
+ * Derived layout: the walk path (as a polyline with distances), progress → distance knots,
+ * chapter ranges, rest points and the staircase. `roles` = site.experience.length.
+ */
+export function layout(roles: number, segments: Segment[] = SEGMENTS) {
   const total = segments.reduce((s, x) => s + x.share, 0);
   const knots: Knot[] = [{ p: 0, d: 0 }];
   const chapters: ChapterRange[] = [];
+  const points: (Pt & { d: number })[] = [{ x: 0, y: 0, d: 0 }];
+  let stairs: StairsBeats | null = null;
+  let geometry: StairsGeometry | null = null;
+
+  const here = () => points[points.length - 1];
+  const to = (x: number, y: number) => {
+    const h = here();
+    points.push({ x, y, d: h.d + Math.hypot(x - h.x, y - h.y) });
+    return here().d;
+  };
+
   let p = 0;
-  let x = 0;
   for (const seg of segments) {
     const share = seg.share / total;
     const p1 = p + share;
-    const x1 = x + seg.length;
+    const start = here();
+
     if (seg.kind === 'chapter') {
-      const restX = x + seg.length * seg.restAt;
+      const restX = start.x + seg.length * seg.restAt;
       const h0 = p + share * seg.hold[0];
       const h1 = p + share * seg.hold[1];
-      if (h0 > p) knots.push({ p: h0, d: restX });
-      knots.push({ p: h1, d: restX });
-      if (h1 < p1) knots.push({ p: p1, d: x1 });
-      const rest = seg.id === 'hello' ? 0 : (h0 + h1) / 2;
+      const dRest = start.d + seg.length * seg.restAt;
+      if (h0 > p) knots.push({ p: h0, d: dRest });
+      knots.push({ p: h1, d: dRest });
+      const dEnd = to(start.x + seg.length, 0);
+      if (h1 < p1) knots.push({ p: p1, d: dEnd });
       chapters.push({
         id: seg.id,
         index: chapters.length,
         p0: p,
         p1,
-        rest,
+        rest: seg.id === 'hello' ? 0 : (h0 + h1) / 2,
         hold: [h0, h1],
-        x0: x,
-        x1,
+        x0: start.x,
+        x1: start.x + seg.length,
         restX,
+        restY: 0,
+      });
+    } else if (seg.kind === 'transit') {
+      knots.push({ p: p1, d: to(start.x + seg.length, 0) });
+    } else if (seg.kind === 'stairs') {
+      const g = stairsGeometry(roles, start.x);
+      geometry = g;
+      const sp = STAIRS.split;
+      const perRole = roles > 0 ? (1 - sp.approach - sp.overview - sp.exit) / roles : 0;
+      let q = p + share * sp.approach;
+      knots.push({ p: q, d: to(g.base.x, 0) });
+      const landings: StairsBeats['landings'] = [];
+      const flightD: StairsBeats['flightD'] = [];
+      for (const f of g.flights) {
+        const fStart = here().d;
+        const qf = q + share * perRole * sp.flight;
+        to(f.E.x, f.E.y);
+        flightD.push({ start: fStart, end: here().d, dir: f.dir });
+        const dP = to(f.P.x, f.P.y);
+        knots.push({ p: qf, d: dP });
+        const qh = q + share * perRole;
+        knots.push({ p: qh, d: dP });
+        landings.push({ flight: [q, qf], hold: [qf, qh] });
+        q = qh;
+      }
+      const overview: [number, number] = [q, q + share * sp.overview];
+      knots.push({ p: overview[1], d: here().d });
+      const dO = to(g.O.x, g.O.y);
+      knots.push({ p: p1, d: dO });
+      stairs = {
+        geometry: g,
+        approach: [p, p + share * sp.approach],
+        landings,
+        overview,
+        exit: [overview[1], p1],
+        roof: [p1, p1],
+        flightD,
+      };
+      const cx = (g.bbox.x0 + g.bbox.x1) / 2;
+      chapters.push({
+        id: 'experience',
+        index: chapters.length,
+        p0: p,
+        p1,
+        rest: (overview[0] + overview[1]) / 2,
+        hold: overview,
+        textRange: [p, p1],
+        x0: start.x,
+        x1: g.O.x,
+        restX: cx,
+        restY: (g.bbox.y0 + g.bbox.y1) / 2,
       });
     } else {
-      knots.push({ p: p1, d: x1 });
+      // roof: from the top of the stairs down to the street
+      const end = geometry ? geometry.roofEnd : { x: start.x + 960, y: 0 };
+      knots.push({ p: p1, d: to(end.x, end.y) });
+      if (stairs) stairs.roof = [p, p1];
     }
     p = p1;
-    x = x1;
   }
-  return { knots, chapters, worldLength: x };
+  return { knots, chapters, points, stairs, worldEndX: here().x, pathLength: here().d };
 }
 
 /** Piecewise-linear map from scroll progress to distance along the walk path. */
@@ -191,12 +372,11 @@ export const THREAD = {
   maxSpeed: 12,
   /** Cursor near the scarf: the tail flutters toward it (Chapter I detail). */
   attract: { radius: 70, force: 0.35 },
+  /** A caught tail stretches this much (× its length) before it slips off. */
+  catchStretch: 2.4,
   /** Where the tail leaves the wrap, relative to the neck anchor, in Walker units. */
   offset: { x: -8, y: 2 },
 } as const;
-
-/** Staircase treads in world units (the climb frames are drawn for 2× these). Used in milestone 5. */
-export const STAIRS = { run: 29, rise: 18 } as const;
 
 /** The boil (SPEC.md › The boil). */
 export const BOIL = {

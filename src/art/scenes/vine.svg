@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -10 24 20" overflow="visible">
+  <!-- PLACEHOLDER: one vine leaf (base at 0,0, tip toward +x). Code places one per skill along the
+       vine; the stems themselves are drawn along the handrail by code. -->
+  <g id="anim-leaf">
+    <g id="line"><path d="M0 0 C4 -6.5 12 -7.5 18 0 C12 6.5 4 6 0 0 Z"/><path d="M1 0 C6 -0.5 11 -0.5 15 0"/></g>
+  </g>
+</svg>

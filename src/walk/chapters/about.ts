@@ -7,6 +7,7 @@
 import { gsap } from 'gsap';
 import benchSvg from '../../art/scenes/bench.svg?raw';
 import { innerArt } from '../../lib/svg';
+import { drawGroup } from '../draw';
 import { BENCH } from '../config';
 import { chapterRange, ctx } from '../context';
 import type { SiteContent } from '../../content/types';
@@ -15,18 +16,8 @@ import type { Chapter } from './types';
 const SVGNS = 'http://www.w3.org/2000/svg';
 const SIT = 'sit-read';
 
-interface DrawItem {
-  el: SVGGeometryElement;
-  len: number;
-  start: number;
-  end: number;
-}
-
 let scene: SVGGElement;
-let draws: DrawItem[] = [];
-let wipes: { el: SVGElement; start: number; end: number }[] = [];
-let shadows: SVGElement[] = [];
-let drawn = 0;
+let draw: ReturnType<typeof drawGroup>;
 
 let spreads: SVGGElement[] = [];
 let spreadIndex = -1;
@@ -39,68 +30,6 @@ let leaves: SVGGElement[] = [];
 let leafTimer = 0;
 let leafTweens: gsap.core.Timeline[] = [];
 let canopyBox: DOMRect | null = null;
-
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const centre = (b: DOMRect) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
-
-/** Builds the draw-in order from the file: line paths in path order; hatch and fills follow the
- *  nearest line. So final art can replace bench.svg without code changes. */
-function buildDrawIn() {
-  const excluded = (el: Element) => el.closest('[data-anim^="spread"], [data-anim^="leaf"]');
-  const lines = Array.from(
-    scene.querySelectorAll<SVGGeometryElement>('[data-part="line"] path'),
-  ).filter((el) => !excluded(el));
-  const n = lines.length;
-  const span = 1 - BENCH.drawEach - 0.12;
-  draws = lines.map((el, i) => {
-    const start = n > 1 ? (i / (n - 1)) * span : 0;
-    return { el, len: el.getTotalLength(), start, end: start + BENCH.drawEach };
-  });
-  const nearest = (el: SVGGraphicsElement) => {
-    const c = centre(el.getBBox());
-    let best = draws[0];
-    let bestD = Infinity;
-    for (const d of draws) {
-      const dc = centre(d.el.getBBox());
-      const dist = Math.hypot(dc.x - c.x, dc.y - c.y);
-      if (dist < bestD) {
-        bestD = dist;
-        best = d;
-      }
-    }
-    return best;
-  };
-  for (const el of Array.from(
-    scene.querySelectorAll<SVGGeometryElement>('[data-part="hatch"] path'),
-  )) {
-    const near = nearest(el);
-    draws.push({ el, len: el.getTotalLength(), start: near.end - 0.05, end: near.end + 0.06 });
-  }
-  wipes = Array.from(scene.querySelectorAll<SVGElement>('[data-part="fill"] > *')).map((el) => {
-    const near = nearest(el as unknown as SVGGraphicsElement);
-    return { el, start: near.end, end: near.end + 0.08 };
-  });
-  shadows = Array.from(scene.querySelectorAll<SVGElement>('[data-part="shadow"] > *'));
-}
-
-/** Draw-in state for k (0–1). Never undraws: passed scenes stay drawn. */
-function applyDraw(t: number) {
-  const k = Math.max(drawn, t);
-  if (k === drawn && drawn > 0) return;
-  drawn = k;
-  for (const d of draws) {
-    const local = clamp01((k - d.start) / (d.end - d.start));
-    d.el.style.strokeDasharray = `${d.len} ${d.len}`;
-    d.el.style.strokeDashoffset = `${d.len * (1 - local)}`;
-  }
-  for (const w of wipes) {
-    const local = clamp01((k - w.start) / (w.end - w.start));
-    // Solids wipe up from the ground, the drawing direction.
-    w.el.style.clipPath = local >= 1 ? '' : `inset(${(100 * (1 - local)).toFixed(1)}% 0% 0% 0%)`;
-  }
-  const sh = clamp01((k - 0.85) / 0.15);
-  for (const s of shadows) s.style.opacity = sh.toFixed(3);
-}
 
 /* ---------- reading ---------- */
 
@@ -304,8 +233,11 @@ export const about: Chapter = {
       tail.addEventListener('pointerenter', () => flickTail(tail));
     }
 
-    buildDrawIn();
-    applyDraw(ctx.reducedMotion ? 1 : 0);
+    draw = drawGroup(scene, {
+      exclude: '[data-anim^="spread"], [data-anim^="leaf"]',
+      each: BENCH.drawEach,
+    });
+    if (ctx.reducedMotion) draw.apply(1);
 
     layoutNote();
     document.fonts?.ready.then(layoutNote);
@@ -315,10 +247,10 @@ export const about: Chapter = {
   timeline() {
     const r = chapterRange('about');
     const tl = gsap.timeline();
-    const draw = { t: 0 };
+    const d = { t: 0 };
     tl.to(
-      draw,
-      { t: 1, duration: r.hold[0] - r.p0, ease: 'none', onUpdate: () => applyDraw(draw.t) },
+      d,
+      { t: 1, duration: r.hold[0] - r.p0, ease: 'none', onUpdate: () => draw.apply(d.t) },
       0,
     );
     const sit = { t: 0 };

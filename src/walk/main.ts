@@ -1,4 +1,5 @@
 // Boots the walk: Lenis smooth scroll, ScrollTrigger, the master timeline, and the per-frame loop.
+// Chapters I and II load with the page; III to V load when the camera gets within 2 viewports.
 
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -8,7 +9,8 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
 import { site } from '../content/site';
-import { SCROLL, STAGE, distanceAt, layout } from './config';
+import { CAMERA, SCROLL, STAGE, STAIRS, distanceAt, layout } from './config';
+import type { ChapterId } from './config';
 import { ctx } from './context';
 import { createBoil } from './boil';
 import { createCursor } from './cursor';
@@ -16,20 +18,25 @@ import { createThread } from './thread';
 import { createCamera } from './camera';
 import { createChrome } from './chrome';
 import { createWalker } from './walker';
+import type { StepInfo } from './walker';
 import { findWorld, groundDrawer } from './world';
 import type { Chapter } from './chapters/types';
 import { hello } from './chapters/hello';
 import { about } from './chapters/about';
-import { experience } from './chapters/experience';
-import { projects } from './chapters/projects';
-import { contact } from './chapters/contact';
 
 gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, MorphSVGPlugin);
 
-/** Chapters run their idle loops only within 1.5 viewports of the camera. */
+/** Chapters run their idle loops only within 1.5 viewports of the camera… */
 const IDLE_RANGE = 1.5;
+/** …and III to V are loaded once the camera is within 2 viewports of them. */
+const LOAD_RANGE = 2;
 
-const CHAPTERS: Chapter[] = [hello, about, experience, projects, contact];
+const LAZY: Partial<Record<ChapterId, () => Promise<Chapter>>> = {
+  experience: () => import('./chapters/experience').then((m) => m.experience),
+  projects: () => import('./chapters/projects').then((m) => m.projects),
+  contact: () => import('./chapters/contact').then((m) => m.contact),
+};
+
 const powerInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
 function boot() {
@@ -37,14 +44,32 @@ function boot() {
   if (!walkEl) return;
 
   const refs = findWorld();
-  const { knots, chapters } = layout();
+  const { knots, chapters, stairs } = layout(site.experience.length);
   const walkLen = refs.walkPath.getTotalLength();
+  const frameEl = refs.svg.parentElement!;
 
   // Smooth scroll.
   const lenis = new Lenis({ autoRaf: false });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
+
+  // Master timeline: one proxy tween 0 → 1 plus each chapter's beats at its start.
+  const state = { progress: 0 };
+  const master = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+  master.to(state, { progress: 1, duration: 1 }, 0);
+  chapters.forEach((c) => master.addLabel(`rest-${c.id}`, c.rest));
+
+  const st = ScrollTrigger.create({
+    trigger: walkEl,
+    start: 'top top',
+    end: 'bottom bottom',
+    scrub: SCROLL.scrub,
+    animation: master,
+  });
+  const scrollFor = (p: number) => st.start + p * (st.end - st.start);
+  const goTo = (p: number, duration: number = SCROLL.stopJumpS) =>
+    lenis.scrollTo(scrollFor(p), { duration, easing: powerInOut });
 
   // Shared pieces for the chapters, filled before they mount.
   const walker = createWalker(refs.walker);
@@ -59,6 +84,8 @@ function boot() {
     thread,
     ground,
     chapters,
+    stairs,
+    goTo: (p: number) => goTo(p),
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     toClient(x: number, y: number) {
       const m = refs.world.getScreenCTM();
@@ -69,6 +96,30 @@ function boot() {
       return { x: q.x, y: q.y };
     },
   });
+
+  // Chapters: I and II now, the rest on approach.
+  const loaded = new Map<ChapterId, Chapter>();
+  const loading = new Set<ChapterId>();
+  const add = (ch: Chapter) => {
+    const range = chapters.find((c) => c.id === ch.id)!;
+    ch.mount(refs.scenes, site);
+    const tl = ch.timeline();
+    master.add(tl, range.p0);
+    // Bring the late-added beats up to where the walk already is.
+    tl.time(Math.max(0, Math.min(tl.duration(), master.time() - range.p0)));
+    loaded.set(ch.id, ch);
+  };
+  add(hello);
+  add(about);
+  const loadNear = (camX: number, p: number) => {
+    for (const c of chapters) {
+      const load = LAZY[c.id];
+      if (!load || loaded.has(c.id) || loading.has(c.id)) continue;
+      if (Math.abs(c.x0 - camX) > STAGE.w * LOAD_RANGE && p < c.p0 - 0.02) continue;
+      loading.add(c.id);
+      load().then(add);
+    }
+  };
 
   // Pointer in world units, for the head turn and the scarf (fine pointers only).
   let client: { x: number; y: number } | null = null;
@@ -93,29 +144,6 @@ function boot() {
     ctx.pointer = { x: q.x, y: q.y };
   };
 
-  // Master timeline: one proxy tween 0 → 1 plus each chapter's beats at its start.
-  const state = { progress: 0 };
-  const master = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-  master.to(state, { progress: 1, duration: 1 }, 0);
-  CHAPTERS.forEach((ch) => {
-    const range = chapters.find((c) => c.id === ch.id)!;
-    ch.mount(refs.scenes, site);
-    master.addLabel(ch.restLabel, range.rest);
-    master.add(ch.timeline(), range.p0);
-  });
-
-  const st = ScrollTrigger.create({
-    trigger: walkEl,
-    start: 'top top',
-    end: 'bottom bottom',
-    scrub: SCROLL.scrub,
-    animation: master,
-  });
-
-  const scrollFor = (p: number) => st.start + p * (st.end - st.start);
-  const goTo = (p: number, duration: number = SCROLL.stopJumpS) =>
-    lenis.scrollTo(scrollFor(p), { duration, easing: powerInOut });
-
   // Snap to a rest point when scrolling stops near one (never during transits).
   // A time window guards the snap instead of onComplete alone: Lenis can ignore a scrollTo
   // (e.g. during native scroll restoration), and then onComplete never fires.
@@ -131,19 +159,6 @@ function boot() {
       ctx.onFirstScroll.forEach((fn) => fn());
     }
   });
-
-  // Idle loops: on within 1.5 viewports of the camera, paused otherwise.
-  const idleOn = new Map<string, boolean>();
-  const toggleIdle = (camCentreX: number) => {
-    for (const ch of CHAPTERS) {
-      const r = chapters.find((c) => c.id === ch.id)!;
-      const near = Math.abs(r.restX - camCentreX) < STAGE.w * IDLE_RANGE;
-      if (near === (idleOn.get(ch.id) ?? false)) continue;
-      idleOn.set(ch.id, near);
-      if (near) ch.idle.start();
-      else ch.idle.stop();
-    }
-  };
   const trySnap = (now: number) => {
     if (now < snapUntil || lenis.isScrolling || now - lastScrollAt < SCROLL.snap.afterMs) return;
     const p = st.progress;
@@ -160,14 +175,48 @@ function boot() {
     });
   };
 
-  const camera = createCamera(refs.world);
+  // Idle loops: on within 1.5 viewports of the camera, paused otherwise.
+  const idleOn = new Map<string, boolean>();
+  const toggleIdle = (camX: number) => {
+    for (const [id, ch] of loaded) {
+      const r = chapters.find((c) => c.id === id)!;
+      const near = Math.abs(r.restX - camX) < STAGE.w * IDLE_RANGE;
+      if (near === (idleOn.get(id) ?? false)) continue;
+      idleOn.set(id, near);
+      if (near) ch.idle.start();
+      else ch.idle.stop();
+    }
+  };
+
+  // On the stairs: climb frames along each flight, facing held to the flight's direction.
+  const stepAt = (d: number): StepInfo & { onStairs: boolean } => {
+    if (!stairs) return { onStairs: false };
+    const fl = stairs.flightD;
+    for (let i = 0; i < fl.length; i++) {
+      const f = fl[i];
+      if (d >= f.start && d <= f.end) {
+        // Standing at the pause point (the next flight's foot): still facing his landing.
+        if (i > 0 && d - f.start < 2) return { lockDir: fl[i - 1].dir, onStairs: true };
+        return { climbS: d - f.start, lockDir: f.dir, onStairs: true };
+      }
+      const nextStart = i + 1 < fl.length ? fl[i + 1].start : Infinity;
+      const isLast = i === fl.length - 1;
+      if (d > f.end && (d < nextStart || isLast)) {
+        // On landing i (the top landing runs out to the banister).
+        const topEnd = f.end + STAIRS.landing + 10;
+        if (!isLast || d < topEnd) return { lockDir: f.dir, onStairs: !isLast || d < topEnd };
+      }
+    }
+    return { onStairs: false };
+  };
+
+  const camera = createCamera(refs.world, frameEl);
   const chrome = createChrome(chapters, (p) => goTo(p));
   const boil = createBoil(refs.boil, refs.boilFilters);
   const cursor = createCursor();
 
-  // The visible world rect: the 16:9 frame plus whatever paper margin is around it.
-  const frameEl = refs.svg.parentElement!;
-  const viewport: { ox: number; oy: number; w: number; h: number } = {
+  // Paper margin around the 16:9 frame, in world units at zoom 1.
+  const margin: { ox: number; oy: number; w: number; h: number } = {
     ox: 0,
     oy: 0,
     w: STAGE.w,
@@ -177,10 +226,10 @@ function boot() {
     const r = frameEl.getBoundingClientRect();
     if (!r.width || !innerWidth) return; // not laid out yet (e.g. a hidden tab)
     const upp = STAGE.w / r.width;
-    viewport.ox = r.left * upp;
-    viewport.oy = r.top * upp;
-    viewport.w = innerWidth * upp;
-    viewport.h = innerHeight * upp;
+    margin.ox = r.left * upp;
+    margin.oy = r.top * upp;
+    margin.w = innerWidth * upp;
+    margin.h = innerHeight * upp;
   };
   measure();
   window.addEventListener('resize', measure);
@@ -194,16 +243,31 @@ function boot() {
     const p = state.progress;
     const d = Math.max(0, Math.min(walkLen, distanceAt(knots, p)));
     const pt = refs.walkPath.getPointAtLength(d);
+    const step = stepAt(d);
 
-    const w = walker.update(d, pt.x, pt.y, now);
+    const w = walker.update(d, pt.x, pt.y, now, step);
     ctx.pin = { x: w.pinX, y: w.pinY };
-    camera.follow(pt.x, pt.y, dt);
+    camera.follow(
+      {
+        x: pt.x,
+        y: pt.y,
+        // On the stairs: 60% from the top, and room on the side of the card he faces.
+        anchorX: step.onStairs ? (w.facing > 0 ? 0.4 : 0.6) : CAMERA.anchorX,
+        anchorY: step.onStairs ? CAMERA.anchorYStairs : CAMERA.anchorY,
+        focus: ctx.cameraFocus,
+      },
+      dt,
+    );
     updatePointer();
     thread.update(w.pinX, w.pinY, w.vx, w.facing, dt);
     ground.to(pt.x, ctx.groundReveal);
-    toggleIdle(camera.x + STAGE.w / 2);
+
+    const v = camera.view();
+    const z = camera.zoom;
+    loadNear(v.x + v.w / 2, p);
+    toggleIdle(v.x + v.w / 2);
     boil.update(
-      { x: camera.x - viewport.ox, y: camera.y - viewport.oy, w: viewport.w, h: viewport.h },
+      { x: v.x - margin.ox / z, y: v.y - margin.oy / z, w: margin.w / z, h: margin.h / z },
       now,
       dt,
     );
@@ -212,7 +276,9 @@ function boot() {
     trySnap(now);
   });
 
-  if (import.meta.env.DEV) Object.assign(window, { __walk: { lenis, st, state, chapters, goTo } });
+  if (import.meta.env.DEV) {
+    Object.assign(window, { __walk: { lenis, st, state, chapters, stairs, goTo, loaded, ctx } });
+  }
 
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
   document.documentElement.classList.add('walk-ready');

@@ -14,7 +14,7 @@ import { withScarf } from '../lib/walker';
 import { BOIL, SCROLL, layout } from '../walk/config';
 import { groundPathD, walkPathD } from '../walk/world';
 
-const { worldLength } = layout();
+const { worldEndX, points } = layout(site.experience.length);
 
 // Walker frames: every frame is inlined once and swapped by the engine (flip-book).
 const art = import.meta.glob<string>('../art/walker/*.svg', {
@@ -26,6 +26,7 @@ const art = import.meta.glob<string>('../art/walker/*.svg', {
 const frameNames = [
   'idle',
   ...Array.from({ length: 8 }, (_, i) => `walk-0${i + 1}`),
+  ...Array.from({ length: 6 }, (_, i) => `climb-0${i + 1}`),
   'portrait',
   'sit-read',
 ];
@@ -36,7 +37,7 @@ const frames = frameNames.map((name) => {
   return { name, inner: innerArt(withScarf(raw, { tail: false })) };
 });
 
-const { about, experience, projects, contact, ui } = site;
+const { about, experience, skills, projects, contact, ui } = site;
 const featured = projects.filter((p) => p.featured).slice(0, 6);
 const mailto = `mailto:${contact.email}`;
 ---
@@ -85,10 +86,10 @@ const mailto = `mailto:${contact.email}`;
             ))}
           </defs>
           <g class="world">
-            <path class="walk-path" d={walkPathD(worldLength)} fill="none" stroke="none"></path>
+            <path class="walk-path" d={walkPathD(points)} fill="none" stroke="none"></path>
             <g class="boil">
               <g data-part="line">
-                <path class="ground" d={groundPathD(worldLength)}></path>
+                <path class="ground" d={groundPathD(worldEndX)}></path>
               </g>
               <g class="scenes"></g>
               <g class="walker">
@@ -134,22 +135,45 @@ const mailto = `mailto:${contact.email}`;
             </svg>
           </ChapterText>
 
-          <ChapterText id="experience">
-            <p class="label">{site.experienceSection.label}</p>
-            <h2
-              id="chapter-experience-title"
-              class="title"
-              set:html={emphasize(site.experienceSection.title)}
-            />
-            <ol class="roles">
-              {[...experience].reverse().map((r) => (
-                <li>
-                  <span class="role">{r.role}</span>
-                  <span>{r.org}</span>
-                  <span class="mono">{formatRange(r.start, r.end, ui.present)}</span>
+          <ChapterText id="experience" class="text-experience">
+            <div class="stairs-head">
+              <p class="label">{site.experienceSection.label}</p>
+              <h2
+                id="chapter-experience-title"
+                class="title"
+                set:html={emphasize(site.experienceSection.title)}
+              />
+            </div>
+            <!-- Oldest first: one landing per role, climbing equals time. -->
+            <ol class="landing-cards">
+              {experience.map((r, i) => (
+                <li class="landing-card is-off" data-landing={i} tabindex="0">
+                  <h3 class="card-role">{r.role}</h3>
+                  <p class="card-org">{r.org}</p>
+                  <p class="mono card-dates">{formatRange(r.start, r.end, ui.present)}</p>
+                  <ul class="card-lines">
+                    {r.lines.map((l) => (
+                      <li>{l}</li>
+                    ))}
+                  </ul>
                 </li>
               ))}
             </ol>
+            <h3 class="visually-hidden" set:html={emphasize(site.experienceSection.skillsTitle)} />
+            <ul class="vine-skills">
+              {skills.map((s, i) => (
+                <li class="vine-skill mono" data-skill={i}>
+                  {s.name}
+                  <span class="visually-hidden">
+                    {` (${ui.usedAt} ${experience
+                      .slice(Math.max(0, s.since))
+                      .map((r) => r.org)
+                      .join(', ')})`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p class="skill-note mono" aria-hidden="true"></p>
           </ChapterText>
 
           <ChapterText id="projects">

@@ -1,7 +1,7 @@
 // Shared runtime pieces the chapters use. main.ts fills this in before mounting chapters,
 // so chapter modules keep the contract from SPEC.md (mount / timeline / idle / restLabel).
 
-import type { ChapterRange } from './config';
+import type { ChapterRange, StairsBeats } from './config';
 import type { createWalker } from './walker';
 import type { createThread } from './thread';
 import type { groundDrawer } from './world';
@@ -25,6 +25,12 @@ export interface WalkContext {
   reducedMotion: boolean;
   /** Projects a world point to client (viewport) pixels. */
   toClient(x: number, y: number): { x: number; y: number };
+  /** Chapter III beats and geometry (null when there are no roles). */
+  stairs: StairsBeats | null;
+  /** Scrolls the walk to a progress value. */
+  goTo(p: number): void;
+  /** Lets a chapter pull the camera toward a point with a zoom (the staircase overview). */
+  cameraFocus: { x: number; y: number; zoom: number; mix: number } | null;
   /** Requests a jump to the end of the intro (e.g. when scrolling starts early). */
   onFirstScroll: (() => void)[];
 }
@@ -33,6 +39,7 @@ export const ctx = {
   pointer: null,
   pin: { x: 0, y: 0 },
   groundReveal: 1,
+  cameraFocus: null,
   scrolled: false,
   onFirstScroll: [],
 } as unknown as WalkContext;

@@ -78,7 +78,7 @@ export function createChrome(chapters: ChapterRange[], goTo: (p: number) => void
       for (const c of chapters) {
         const el = texts.get(c.id);
         if (!el) continue;
-        const [h0, h1] = c.id === 'hello' ? [0, c.hold[1]] : c.hold;
+        const [h0, h1] = c.id === 'hello' ? [0, c.hold[1]] : (c.textRange ?? c.hold);
         const o = Math.max(0, Math.min(1, (p - (h0 - FADE)) / FADE, (h1 + FADE - p) / FADE));
         if (opacity.get(c.id) === o) continue;
         const was = opacity.get(c.id) ?? 0;

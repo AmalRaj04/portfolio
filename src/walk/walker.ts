@@ -3,7 +3,7 @@
 // portrait, apron…), which is cross-swapped with a 150 ms line morph.
 
 import { gsap } from 'gsap';
-import { THREAD, WALKER } from './config';
+import { STAIRS, THREAD, WALKER } from './config';
 
 export interface PoseOptions {
   /** Force a facing while the pose is held (scene poses are drawn facing right). */
@@ -13,11 +13,22 @@ export interface PoseOptions {
 }
 
 const MORPH_S = 0.15;
+const CLIMB_FRAMES = 6;
+/** One climb cycle covers two treads along the stair line. */
+const CLIMB_CYCLE = 2 * Math.hypot(STAIRS.run, STAIRS.rise);
+
+export interface StepInfo {
+  /** Facing is held to this while set (on the stairs: the flight's direction). */
+  lockDir?: 1 | -1 | null;
+  /** Distance climbed along the current flight; null when not on a flight. */
+  climbS?: number | null;
+}
 
 export function createWalker(el: SVGGElement) {
   const frames = new Map<string, SVGGElement>();
   el.querySelectorAll<SVGGElement>('[data-frame]').forEach((g) => frames.set(g.dataset.frame!, g));
   const walkNames = Array.from({ length: WALKER.frames }, (_, i) => `walk-0${i + 1}`);
+  const climbNames = Array.from({ length: CLIMB_FRAMES }, (_, i) => `climb-0${i + 1}`);
 
   // Neck anchor per frame (frame units, origin at the feet centre), where the scarf tail is pinned.
   const necks = new Map<string, { x: number; y: number }>();
@@ -107,15 +118,19 @@ export function createWalker(el: SVGGElement) {
      * d = distance along the walk path, (x, y) = point on it, now = ms timestamp.
      * Returns where the scarf tail is pinned (world units) and the horizontal velocity.
      */
-    update(d: number, x: number, y: number, now: number) {
+    update(d: number, x: number, y: number, now: number, step: StepInfo = {}) {
       const v = lastD === null ? 0 : d - lastD;
       const vx = lastX === null ? 0 : x - lastX;
       lastD = d;
       lastX = x;
 
-      if (Math.abs(v) > WALKER.minSpeed) {
-        lastMoveAt = now;
-        const dir = v > 0 ? 1 : -1;
+      if (Math.abs(v) > WALKER.minSpeed) lastMoveAt = now;
+      if (step.lockDir) {
+        facing = step.lockDir;
+        reverseSince = null;
+      } else if (Math.abs(vx) > WALKER.minSpeed) {
+        // Facing follows horizontal movement (on the stairs path distance and x disagree).
+        const dir = vx > 0 ? 1 : -1;
         if (dir !== facing) {
           reverseSince ??= now;
           if (now - reverseSince > WALKER.turnAfterMs) {
@@ -131,6 +146,10 @@ export function createWalker(el: SVGGElement) {
       if (pose) {
         next = pose;
         if (poseOpts.face) facing = poseOpts.face;
+      } else if (step.climbS != null) {
+        // On a flight: one climb cycle per two treads; when he stops he holds the step he's on.
+        const i = Math.floor((step.climbS / CLIMB_CYCLE) * CLIMB_FRAMES);
+        next = climbNames[((i % CLIMB_FRAMES) + CLIMB_FRAMES) % CLIMB_FRAMES];
       } else if (now - lastMoveAt > WALKER.idleAfterMs) {
         next = 'idle';
       } else {

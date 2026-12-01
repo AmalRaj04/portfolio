@@ -37,6 +37,10 @@ export function createThread(group: SVGGElement) {
   /** Size multiplier: the rope (and its forces) grow with the Walker (the Chapter I portrait). */
   let size = 1;
   let attractor: { x: number; y: number } | null = null;
+  /** When set, the tail end is caught on this point (the last banister). */
+  let tailPin: { x: number; y: number } | null = null;
+  /** Once the tail slips off, it stays free until the catch is re-armed (setTailPin(null)). */
+  let slipped = false;
 
   function prime(x: number, y: number, facing: number) {
     pts.length = 0;
@@ -114,6 +118,32 @@ export function createThread(group: SVGGElement) {
       b.x = nx;
       b.y = ny;
     }
+
+    // Caught: hold the tail end on the pin, then relax back toward the neck once.
+    // Slips free once he walks further from the post than the (stretched) scarf reaches.
+    const catchReach = (n - 1) * THREAD.segment * size * THREAD.catchStretch;
+    if (tailPin && Math.hypot(tailPin.x - ax, tailPin.y - ay) > catchReach) {
+      tailPin = null;
+      slipped = true;
+    }
+    if (tailPin) {
+      const end = pts[n - 1];
+      end.x = tailPin.x;
+      end.y = tailPin.y;
+      end.px = end.x;
+      end.py = end.y;
+      for (let i = n - 2; i > 0; i--) {
+        const a = pts[i + 1];
+        const b = pts[i];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy) || 1e-6;
+        if (d > THREAD.segment * size) {
+          b.x = a.x + (dx / d) * THREAD.segment * size;
+          b.y = a.y + (dy / d) * THREAD.segment * size;
+        }
+      }
+    }
   }
 
   // Smooth curve through points: quadratic segments between midpoints.
@@ -187,6 +217,15 @@ export function createThread(group: SVGGElement) {
     /** A point (world units) the tail flutters toward, or null. */
     setAttractor(p: { x: number; y: number } | null) {
       attractor = p;
+    },
+    /** Catch the tail end on a point (world units), or release it with null. */
+    setTailPin(p: { x: number; y: number } | null) {
+      if (p === null) {
+        tailPin = null;
+        slipped = false;
+      } else if (!slipped) {
+        tailPin = p;
+      }
     },
     setVisible(on: boolean) {
       group.style.visibility = on ? '' : 'hidden';
