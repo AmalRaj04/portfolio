@@ -35,7 +35,29 @@ export const SCROLL = {
 } as const;
 
 /** How far ahead of the Walker the ground line is already drawn, in world units. */
-export const GROUND = { lead: 420, before: 600, after: 800 } as const;
+export const GROUND = { lead: 420, before: 30, after: 800 } as const;
+
+/** Chapter I: the Walker stands at 62% of the stage height (558 units) before the pull-back. */
+export const HELLO = {
+  portraitScale: 1.55,
+  /** Pull-back progress at which he turns from the portrait to profile. */
+  turnAt: 0.4,
+  /** Where the red dot waits while loading, relative to his feet (world units). */
+  dot: { x: -300, y: -300 },
+  /** Intro timing in seconds (all of it under 4 s). */
+  intro: {
+    minWait: 0.5,
+    dot: 0.75,
+    handover: 0.3,
+    draw: 1.8,
+    fill: 0.2,
+    textDelay: 0.3,
+    line: 0.5,
+    stagger: 0.12,
+  },
+  blink: { min: 4, max: 7 },
+  headTurnDeg: 4,
+} as const;
 
 interface ChapterSegment {
   kind: 'chapter';
@@ -167,6 +189,8 @@ export const THREAD = {
   carry: 0.85,
   /** Walker speed is clamped to this (units/frame) before it becomes wind. */
   maxSpeed: 12,
+  /** Cursor near the scarf: the tail flutters toward it (Chapter I detail). */
+  attract: { radius: 70, force: 0.35 },
   /** Where the tail leaves the wrap, relative to the neck anchor, in Walker units. */
   offset: { x: -8, y: 2 },
 } as const;
@@ -190,3 +214,20 @@ export const BOIL = {
 
 /** Cursor trail (SPEC.md › Fixed chrome). */
 export const CURSOR = { trail: 20, fadeMs: 1000, opacity: 0.28 } as const;
+
+/** Chapter II: the bench. Positions in bench.svg scene units (= world units). */
+export const BENCH = {
+  /** Where the Walker's feet are in bench.svg when he sits. */
+  walkerX: 420,
+  /** The open book's right page and spine (bench.svg units), for page flips. */
+  page: { spineTop: [442, -94], spineBottom: [437, -82], right: 452, left: 430 },
+  /** Where the spread caption sits, relative to the Walker's feet (world units): under the bench. */
+  caption: { x: 18, y: 26 },
+  /** Part of the sitting hold at each end where the book is closed. */
+  bookMargin: 0.08,
+  flipS: 0.3,
+  leafEveryS: 3,
+  leafFallS: 7,
+  /** Share of the walk-in spent drawing the scene, and when shadows settle. */
+  drawEach: 0.28,
+} as const;

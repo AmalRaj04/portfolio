@@ -67,8 +67,9 @@ export function groundDrawer(ground: SVGPathElement) {
   ground.style.strokeDasharray = `${len} ${len}`;
   ground.style.strokeDashoffset = `${len}`;
   return {
-    to(x: number) {
-      const want = Math.min(len, x + GROUND.before + GROUND.lead);
+    /** reveal (0–1) scales the drawn length: Chapter I draws the ground out from under the shoes. */
+    to(x: number, reveal = 1) {
+      const want = Math.min(len, (x + GROUND.before + GROUND.lead) * reveal);
       if (want <= drawn) return;
       drawn = want;
       ground.style.strokeDashoffset = `${len - drawn}`;

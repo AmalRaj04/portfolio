@@ -2,7 +2,23 @@
 
 import type { ChapterId, ChapterRange } from './config';
 
+import { gsap } from 'gsap';
+import { HELLO } from './config';
+
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v'];
+const introDone = () => document.documentElement.classList.contains('intro-done');
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/** Text line reveal: 12 px rise + opacity, power3.out, 500 ms, 120 ms stagger. */
+function reveal(el: HTMLElement) {
+  if (reduce.matches) return;
+  const T = HELLO.intro;
+  gsap.fromTo(
+    Array.from(el.children),
+    { opacity: 0, y: 12 },
+    { opacity: 1, y: 0, duration: T.line, ease: 'power3.out', stagger: T.stagger, overwrite: true },
+  );
+}
 /** Text fades over this much progress on either side of a chapter's hold. */
 const FADE = 0.012;
 
@@ -65,11 +81,13 @@ export function createChrome(chapters: ChapterRange[], goTo: (p: number) => void
         const [h0, h1] = c.id === 'hello' ? [0, c.hold[1]] : c.hold;
         const o = Math.max(0, Math.min(1, (p - (h0 - FADE)) / FADE, (h1 + FADE - p) / FADE));
         if (opacity.get(c.id) === o) continue;
+        const was = opacity.get(c.id) ?? 0;
         opacity.set(c.id, o);
         el.style.opacity = o.toFixed(3);
-        el.style.transform = `translateY(${((1 - o) * 12).toFixed(1)}px)`;
         el.classList.toggle('is-hidden', o === 0);
-        if (c.id === 'hello' && hint) hint.style.opacity = o.toFixed(3);
+        if (c.id === 'hello' && hint && introDone()) hint.style.opacity = o.toFixed(3);
+        // Arriving at a rest: the text appears line by line (Chapter I's first reveal is the intro's).
+        if (was === 0 && o > 0 && !(c.id === 'hello' && !introDone())) reveal(el);
       }
     },
   };

@@ -93,5 +93,7 @@ export interface SiteContent {
     copied: string;
     footer: string;
     walkPending: string;
+    /** Screen-reader lead-in for the book spreads on the bench. */
+    bookLabel: string;
   };
 }

@@ -200,5 +200,6 @@ export const site: SiteContent = {
     copied: 'copied!',
     footer: 'drawn by hand, one line at a time · © 2027', // TODO (year)
     walkPending: 'The walk is still being drawn.', // TODO: remove after milestone 2
+    bookLabel: 'In the book on the bench:',
   },
 };

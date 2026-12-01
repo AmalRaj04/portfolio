@@ -1,7 +1,18 @@
 // The Walker: picks a frame by distance travelled (flip-book, no tweening), idles when still,
-// and turns around after sustained reverse movement.
+// and turns around after sustained reverse movement. Chapters can hold a scene pose (sitting,
+// portrait, apron…), which is cross-swapped with a 150 ms line morph.
 
+import { gsap } from 'gsap';
 import { THREAD, WALKER } from './config';
+
+export interface PoseOptions {
+  /** Force a facing while the pose is held (scene poses are drawn facing right). */
+  face?: 1 | -1;
+  /** Morph from the current frame (default) or swap instantly. */
+  morph?: boolean;
+}
+
+const MORPH_S = 0.15;
 
 export function createWalker(el: SVGGElement) {
   const frames = new Map<string, SVGGElement>();
@@ -18,23 +29,79 @@ export function createWalker(el: SVGGElement) {
     });
   });
 
-  let current = '';
+  // The page renders the idle frame visible; everything else starts hidden.
+  let current = 'idle';
   let facing: 1 | -1 = 1;
+  let scale: number = WALKER.scale;
+  let pose: string | null = null;
+  let poseOpts: PoseOptions = {};
+  let pendingMorph = false;
   let lastD: number | null = null;
   let lastX: number | null = null;
   let lastMoveAt = -Infinity;
   let reverseSince: number | null = null;
 
-  function show(name: string) {
+  /** Line morph between two frames: paths pair up by order; unpaired ones fade in. */
+  function morph(from: SVGGElement, to: SVGGElement) {
+    const src = Array.from(from.querySelectorAll<SVGPathElement>('[data-part="line"] path'));
+    const dst = Array.from(to.querySelectorAll<SVGPathElement>('[data-part="line"] path'));
+    dst.forEach((p, i) => {
+      const s = src[i];
+      if (s) {
+        gsap.from(p, {
+          morphSVG: { shape: s.getAttribute('d') ?? '' },
+          duration: MORPH_S,
+          ease: 'power1.inOut',
+          overwrite: true,
+        });
+      } else {
+        gsap.fromTo(p, { opacity: 0 }, { opacity: 1, duration: MORPH_S, overwrite: true });
+      }
+    });
+    const solids = to.querySelectorAll(
+      '[data-part="fill"], [data-part="shadow"], [data-anim="scarf"]',
+    );
+    gsap.fromTo(solids, { opacity: 0 }, { opacity: 1, duration: MORPH_S, overwrite: true });
+  }
+
+  function show(name: string, withMorph = false) {
     if (name === current) return;
-    frames.get(current)?.setAttribute('display', 'none');
-    frames.get(name)?.removeAttribute('display');
+    const from = frames.get(current);
+    const to = frames.get(name);
+    from?.setAttribute('display', 'none');
+    to?.removeAttribute('display');
+    if (withMorph && from && to && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      morph(from, to);
+    }
     current = name;
   }
 
   return {
     get facing() {
       return facing;
+    },
+    get scale() {
+      return scale;
+    },
+    get frame() {
+      return current;
+    },
+    /** The <g data-frame> element for a frame or pose. */
+    frameEl(name: string) {
+      return frames.get(name) ?? null;
+    },
+    /** World units per frame unit. Line weight stays constant on screen (CSS reads the var). */
+    setScale(s: number) {
+      if (s === scale) return;
+      scale = s;
+      el.style.setProperty('--walker-scale', s.toFixed(4));
+    },
+    /** Hold a scene pose (null returns to the walk/idle cycle). Morphs on the next update. */
+    setPose(name: string | null, opts: PoseOptions = {}) {
+      if (name === pose) return;
+      pose = name;
+      poseOpts = opts;
+      pendingMorph = opts.morph !== false;
     },
     /**
      * d = distance along the walk path, (x, y) = point on it, now = ms timestamp.
@@ -60,24 +127,31 @@ export function createWalker(el: SVGGElement) {
         }
       }
 
-      if (now - lastMoveAt > WALKER.idleAfterMs) {
-        show('idle');
+      let next: string;
+      if (pose) {
+        next = pose;
+        if (poseOpts.face) facing = poseOpts.face;
+      } else if (now - lastMoveAt > WALKER.idleAfterMs) {
+        next = 'idle';
       } else {
         // Facing left, distance decreases as he walks forward, so count it the other way.
         const steps = Math.floor(((facing * d) / WALKER.stride) * WALKER.frames);
-        const i = ((steps % WALKER.frames) + WALKER.frames) % WALKER.frames;
-        show(walkNames[i]);
+        next = walkNames[((steps % WALKER.frames) + WALKER.frames) % WALKER.frames];
       }
+      // Scene poses morph in and out; the walk cycle swaps discretely (flip-book).
+      const poseChange = pendingMorph && next !== current;
+      show(next, poseChange);
+      if (poseChange) pendingMorph = false;
 
       el.setAttribute(
         'transform',
-        `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${facing * WALKER.scale} ${WALKER.scale})`,
+        `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(facing * scale).toFixed(4)} ${scale.toFixed(4)})`,
       );
 
       const neck = necks.get(current) ?? { x: 6, y: -307 };
       return {
-        pinX: x + facing * WALKER.scale * neck.x,
-        pinY: y + WALKER.scale * neck.y,
+        pinX: x + facing * scale * neck.x,
+        pinY: y + scale * neck.y,
         vx,
         facing,
       };

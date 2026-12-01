@@ -2,11 +2,14 @@
 
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
+import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
 import { site } from '../content/site';
 import { SCROLL, STAGE, distanceAt, layout } from './config';
+import { ctx } from './context';
 import { createBoil } from './boil';
 import { createCursor } from './cursor';
 import { createThread } from './thread';
@@ -21,7 +24,10 @@ import { experience } from './chapters/experience';
 import { projects } from './chapters/projects';
 import { contact } from './chapters/contact';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, MorphSVGPlugin);
+
+/** Chapters run their idle loops only within 1.5 viewports of the camera. */
+const IDLE_RANGE = 1.5;
 
 const CHAPTERS: Chapter[] = [hello, about, experience, projects, contact];
 const powerInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -39,6 +45,53 @@ function boot() {
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
+
+  // Shared pieces for the chapters, filled before they mount.
+  const walker = createWalker(refs.walker);
+  const thread = createThread(refs.thread);
+  const ground = groundDrawer(refs.ground);
+  const pt0 = refs.svg.createSVGPoint();
+  Object.assign(ctx, {
+    svg: refs.svg,
+    world: refs.world,
+    scenes: refs.scenes,
+    walker,
+    thread,
+    ground,
+    chapters,
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    toClient(x: number, y: number) {
+      const m = refs.world.getScreenCTM();
+      if (!m) return { x: 0, y: 0 };
+      pt0.x = x;
+      pt0.y = y;
+      const q = pt0.matrixTransform(m);
+      return { x: q.x, y: q.y };
+    },
+  });
+
+  // Pointer in world units, for the head turn and the scarf (fine pointers only).
+  let client: { x: number; y: number } | null = null;
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      client = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;
+    },
+    { passive: true },
+  );
+  document.documentElement.addEventListener('pointerleave', () => (client = null));
+  const updatePointer = () => {
+    if (!client) {
+      ctx.pointer = null;
+      return;
+    }
+    const m = refs.world.getScreenCTM();
+    if (!m) return;
+    pt0.x = client.x;
+    pt0.y = client.y;
+    const q = pt0.matrixTransform(m.inverse());
+    ctx.pointer = { x: q.x, y: q.y };
+  };
 
   // Master timeline: one proxy tween 0 → 1 plus each chapter's beats at its start.
   const state = { progress: 0 };
@@ -73,7 +126,24 @@ function boot() {
     const now = performance.now();
     lastScrollAt = now;
     if (now > snapUntil) settledOn = null;
+    if (!ctx.scrolled) {
+      ctx.scrolled = true;
+      ctx.onFirstScroll.forEach((fn) => fn());
+    }
   });
+
+  // Idle loops: on within 1.5 viewports of the camera, paused otherwise.
+  const idleOn = new Map<string, boolean>();
+  const toggleIdle = (camCentreX: number) => {
+    for (const ch of CHAPTERS) {
+      const r = chapters.find((c) => c.id === ch.id)!;
+      const near = Math.abs(r.restX - camCentreX) < STAGE.w * IDLE_RANGE;
+      if (near === (idleOn.get(ch.id) ?? false)) continue;
+      idleOn.set(ch.id, near);
+      if (near) ch.idle.start();
+      else ch.idle.stop();
+    }
+  };
   const trySnap = (now: number) => {
     if (now < snapUntil || lenis.isScrolling || now - lastScrollAt < SCROLL.snap.afterMs) return;
     const p = st.progress;
@@ -90,11 +160,8 @@ function boot() {
     });
   };
 
-  const walker = createWalker(refs.walker);
   const camera = createCamera(refs.world);
-  const ground = groundDrawer(refs.ground);
   const chrome = createChrome(chapters, (p) => goTo(p));
-  const thread = createThread(refs.thread);
   const boil = createBoil(refs.boil, refs.boilFilters);
   const cursor = createCursor();
 
@@ -129,9 +196,12 @@ function boot() {
     const pt = refs.walkPath.getPointAtLength(d);
 
     const w = walker.update(d, pt.x, pt.y, now);
+    ctx.pin = { x: w.pinX, y: w.pinY };
     camera.follow(pt.x, pt.y, dt);
+    updatePointer();
     thread.update(w.pinX, w.pinY, w.vx, w.facing, dt);
-    ground.to(pt.x);
+    ground.to(pt.x, ctx.groundReveal);
+    toggleIdle(camera.x + STAGE.w / 2);
     boil.update(
       { x: camera.x - viewport.ox, y: camera.y - viewport.oy, w: viewport.w, h: viewport.h },
       now,

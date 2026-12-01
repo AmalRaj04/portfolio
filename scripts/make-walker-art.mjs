@@ -403,9 +403,9 @@ for (let i = 0; i < 6; i++) {
 {
   const hair =
     'M44 33 C40 19 47 4 61 2.5 C73 1.5 80 8 80 17 C75 13.5 69 12.5 63 15 C58 17.5 53.5 19 50.5 23.5 C48.5 27 47.5 32 47 39 C45.5 37 44.5 35 44 33 Z';
+  // Head parts are grouped so Chapter I can turn the head toward the cursor and blink the eye.
   const fill =
-    path(hair) +
-    '<circle cx="70" cy="22.5" r="1.4"/>' +
+    `<g id="anim-head-fill">${path(hair)}<circle id="anim-eye" cx="70" cy="22.5" r="1.4"/></g>` +
     path('M54.5 60 L46 78 L50.5 101 L52 76 Z') +
     path('M66.5 60 L76 78 L72 99 L70 76 Z') +
     path('M53 184 L69 184 L70 262 L52 262 Z') +
@@ -437,10 +437,12 @@ for (let i = 0; i < 6; i++) {
     path('M45 92 C41 118 39 140 40.5 158 C42 170 46 178 50.5 184') +
     path('M37 197 L53 190 M30 166 C34 168 37 168 41 166') +
     // head, three-quarter
+    '<g id="anim-head">' +
     path(
       'M57 49 C49 47 44.5 38 44.5 27 C44.5 13 52 4.5 62 4.5 C72 4.5 78 12 78 22 L80.5 29.5 L76.5 30.5 C76 39 71.5 47.5 63 49.5',
     ) +
     path('M50.5 26 C47.5 26 47 31 50 33') +
+    '</g>' +
     path('M54.5 47 L54.5 58.5 M66 48.5 L66.5 58.5') +
     path('M54.5 58.5 C58 63 63 63 66.5 58.5');
   files.portrait = svg({

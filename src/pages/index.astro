@@ -22,7 +22,13 @@ const art = import.meta.glob<string>('../art/walker/*.svg', {
   import: 'default',
   eager: true,
 });
-const frameNames = ['idle', ...Array.from({ length: 8 }, (_, i) => `walk-0${i + 1}`)];
+// Scene poses (portrait, sit-read) are inlined here too; later chapters add theirs.
+const frameNames = [
+  'idle',
+  ...Array.from({ length: 8 }, (_, i) => `walk-0${i + 1}`),
+  'portrait',
+  'sit-read',
+];
 const frames = frameNames.map((name) => {
   const raw = art[`../art/walker/${name}.svg`];
   if (!raw) throw new Error(`Missing walker frame: ${name}.svg`);
@@ -36,6 +42,9 @@ const mailto = `mailto:${contact.email}`;
 ---
 
 <Base title={`${site.name}: ${site.tagline}`}>
+  <script is:inline slot="head">
+    document.documentElement.classList.add('js');
+  </script>
   <Chrome />
 
   <main class="walk" style={`--walk-vh: ${SCROLL.lengthVh}`}>
@@ -115,6 +124,14 @@ const mailto = `mailto:${contact.email}`;
               <p set:html={markAnchor(p, about.marginNote.anchor)} />
             ))}
             <p class="mono">currently: {about.currently.join(' · ')}</p>
+            <p class="visually-hidden">
+              {ui.bookLabel}
+              {about.bookSpreads.map((b) => b.caption).join(', ')}.
+            </p>
+            <p class="margin-note note">{about.marginNote.text}</p>
+            <svg class="note-arrow" aria-hidden="true" focusable="false">
+              <path></path>
+            </svg>
           </ChapterText>
 
           <ChapterText id="experience">
@@ -173,6 +190,7 @@ const mailto = `mailto:${contact.email}`;
           </ChapterText>
         </div>
       </div>
+      <p class="book-caption mono" aria-hidden="true"></p>
       <p class="scroll-hint mono" aria-hidden="true">
         {site.hello.scrollHint}
       </p>

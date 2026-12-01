@@ -34,12 +34,15 @@ export function createThread(group: SVGGElement) {
 
   let scripted: string | null = null;
   let time = 0;
+  /** Size multiplier: the rope (and its forces) grow with the Walker (the Chapter I portrait). */
+  let size = 1;
+  let attractor: { x: number; y: number } | null = null;
 
   function prime(x: number, y: number, facing: number) {
     pts.length = 0;
     for (let i = 0; i < n; i++) {
-      const px = x - facing * i * THREAD.segment * 0.7;
-      const py = y + i * THREAD.segment * 0.7;
+      const px = x - facing * i * THREAD.segment * size * 0.7;
+      const py = y + i * THREAD.segment * size * 0.7;
       pts.push({ x: px, y: py, px, py });
     }
     primed = true;
@@ -51,8 +54,8 @@ export function createThread(group: SVGGElement) {
     const breeze =
       THREAD.breeze * (0.65 + 0.35 * Math.sin(time * 1.3) + 0.15 * Math.sin(time * 3.7));
     const v = Math.max(-THREAD.maxSpeed, Math.min(THREAD.maxSpeed, vx));
-    const windX = -v * THREAD.drag - facing * breeze;
-    const lift = Math.min(THREAD.maxLift, Math.abs(v) * THREAD.lift) + breeze * 0.25;
+    const windX = (-v * THREAD.drag - facing * breeze) * size;
+    const lift = (Math.min(THREAD.maxLift, Math.abs(v) * THREAD.lift) + breeze * 0.25) * size;
 
     pts[0].x = ax;
     pts[0].y = ay;
@@ -61,20 +64,33 @@ export function createThread(group: SVGGElement) {
 
     // Flutter: a wave travelling down the tail, stronger with speed, faint when still.
     const speed = Math.min(1, Math.abs(v) / THREAD.flutterSpeed);
-    const flutter = THREAD.flutter * (0.25 + 0.75 * speed);
+    const flutter = THREAD.flutter * (0.25 + 0.75 * speed) * size;
+    const reach = THREAD.attract.radius * size;
     for (let i = 1; i < n; i++) {
       const p = pts[i];
       const k = i / (n - 1); // outer points catch more wind
       const wave = Math.sin(
         time * THREAD.flutterHz * Math.PI * 2 - k * THREAD.flutterWaves * Math.PI * 2,
       );
-      const nx = p.x + (p.x - p.px) * THREAD.damping + windX * (0.4 + k);
-      const ny =
+      let nx = p.x + (p.x - p.px) * THREAD.damping + windX * (0.4 + k);
+      let ny =
         p.y +
         (p.y - p.py) * THREAD.damping +
-        THREAD.gravity -
+        THREAD.gravity * size -
         lift * (0.3 + k) +
         wave * flutter * k;
+      // Cursor nearby: the tail flutters toward it.
+      if (attractor) {
+        const ax2 = attractor.x - p.x;
+        const ay2 = attractor.y - p.y;
+        const dist = Math.hypot(ax2, ay2);
+        if (dist < reach && dist > 1e-3) {
+          const f = THREAD.attract.force * size * (1 - dist / reach) * k;
+          const jitter = Math.sin(time * 19 + i * 1.7) * 0.6;
+          nx += (ax2 / dist) * f + (-ay2 / dist) * f * jitter;
+          ny += (ay2 / dist) * f + (ax2 / dist) * f * jitter;
+        }
+      }
       p.px = p.x;
       p.py = p.y;
       p.x = nx;
@@ -89,8 +105,8 @@ export function createThread(group: SVGGElement) {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const d = Math.hypot(dx, dy) || 1e-6;
-      const nx = a.x + (dx / d) * THREAD.segment;
-      const ny = a.y + (dy / d) * THREAD.segment;
+      const nx = a.x + (dx / d) * THREAD.segment * size;
+      const ny = a.y + (dy / d) * THREAD.segment * size;
       // Carry a share of the correction into the previous position so the move doesn't turn
       // into velocity (keeps the rope from whipping after a jump).
       b.px += (nx - b.x) * THREAD.carry;
@@ -152,5 +168,28 @@ export function createThread(group: SVGGElement) {
     },
     /** Current rope points (for scripted handovers). */
     points: () => pts.map((p) => ({ x: p.x, y: p.y })),
+    /** Rope as one smooth path string, optionally reversed (tail end first). */
+    pathD(reversed = false) {
+      const list = reversed ? [...pts].reverse() : pts;
+      const f = (v: number) => v.toFixed(1);
+      let d = `M${f(list[0].x)} ${f(list[0].y)}`;
+      for (let i = 1; i < list.length - 1; i++) {
+        const mx = (list[i].x + list[i + 1].x) / 2;
+        const my = (list[i].y + list[i + 1].y) / 2;
+        d += ` Q${f(list[i].x)} ${f(list[i].y)} ${f(mx)} ${f(my)}`;
+      }
+      return `${d} L${f(list[list.length - 1].x)} ${f(list[list.length - 1].y)}`;
+    },
+    /** Scale the rope with the Walker (1 = walking size). */
+    setSize(k: number) {
+      size = k;
+    },
+    /** A point (world units) the tail flutters toward, or null. */
+    setAttractor(p: { x: number; y: number } | null) {
+      attractor = p;
+    },
+    setVisible(on: boolean) {
+      group.style.visibility = on ? '' : 'hidden';
+    },
   };
 }

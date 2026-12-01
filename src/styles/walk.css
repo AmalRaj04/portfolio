@@ -145,3 +145,90 @@
   margin: 0;
   color: var(--ink-soft);
 }
+
+/* ---------- Walker line weight follows his scale ---------- */
+.stage .walker {
+  --sw: calc(var(--sw-world) / var(--walker-scale, 0.5));
+  --sw-hatch: calc(var(--sw-hatch-world) / var(--walker-scale, 0.5));
+}
+
+/* ---------- Chapter I intro states ----------
+   With JS, the Walker and the hello text wait for the intro. If the script never runs, a
+   delayed fallback shows them anyway after 5 s. */
+html.js:not(.intro-ready) .stage .walker {
+  visibility: hidden;
+  animation: show-fallback 0s 5s forwards;
+}
+html.js .text-hello > *,
+html.js .scroll-hint {
+  opacity: 0;
+  animation: opacity-fallback 0s 5s forwards;
+}
+html.js.intro-ready .text-hello > *,
+html.js.intro-ready .scroll-hint {
+  animation: none;
+}
+@keyframes show-fallback {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes opacity-fallback {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The pen-tip dot: the thread's red, breathing while the page loads. */
+.pen-dot {
+  fill: var(--thread);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pen-dot.is-breathing {
+  animation: breathe 2.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+/* ---------- Chapter II ---------- */
+.margin-note {
+  position: absolute;
+  margin: 0;
+  width: max-content;
+  max-width: 11rem;
+  line-height: 1.1;
+  transform: rotate(-3deg);
+}
+.note-arrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.note-arrow path {
+  fill: none;
+  stroke: var(--thread);
+  stroke-width: 1.25px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.book-caption {
+  position: fixed;
+  left: 0;
+  top: 0;
+  margin: 0;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity var(--dur-hover) var(--ease-out);
+  pointer-events: none;
+  z-index: 40;
+}
+.book-caption.is-visible {
+  opacity: 1;
+}
