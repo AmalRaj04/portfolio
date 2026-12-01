@@ -1,10 +1,11 @@
 // Chapter I — Hello: the Walker.
-// Intro (once, on load): a red dot breathes while loading, then runs right drawing a red line that
-// loops twice and becomes the scarf; the Walker's contour draws in from the scarf outward, the
-// solids wipe in, then the text appears line by line.
+// Intro (once, on load): a red dot breathes while loading, then becomes a small red paper plane that
+// flies in, drawing a red trail, and keeps drifting around him, looping now and then, with a fading trail.
+// The drawing wipes in, then the text appears line by line.
 // Scroll-scrubbed: the pull-back from the 62% portrait to the 20% walking profile, with the ground
-// drawing out from under his shoes. Idle: scarf sway (rope breeze), blink, head turn to the cursor,
-// and the scarf tail fluttering toward a nearby cursor.
+// drawing out from under his shoes. As he turns to walk, the plane swoops to his neck and becomes the
+// scarf (the red thread takes over from the knot); scrolling back sends it off looping again.
+// Idle: blink, head turn to the cursor.
 
 import { gsap } from 'gsap';
 import { HELLO, WALKER } from '../config';
@@ -13,10 +14,19 @@ import type { Chapter } from './types';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const PORTRAIT = 'portrait';
-const NECK = { x: 60.5, y: 55 }; // portrait.svg neck anchor, frame units
+const NECK = { x: 58.7, y: 59.4 }; // portrait.svg neck anchor, frame units
 
 let introPath: SVGPathElement;
 let dot: SVGCircleElement;
+let plane: SVGGElement;
+/** The trail in pieces, faintest at the tail. */
+const trails: SVGPathElement[] = [];
+/** 'flying' while the intro moves it, then 'circling' (or swooping to and from the scarf). */
+let planeState: 'waiting' | 'flying' | 'circling' = 'waiting';
+/** 0 = looping in the air, 1 = folded into the scarf at his neck. */
+const swoop = { m: 0 };
+let swoopTo = 0;
+const trailPts: [number, number][] = [];
 let intro: gsap.core.Timeline | null = null;
 let pull = 0;
 
@@ -30,9 +40,126 @@ function applyPull(s: number, morph = true) {
   ctx.thread.setSize(scale / WALKER.scale);
   ctx.walker.setPose(s < HELLO.turnAt ? PORTRAIT : null, { face: 1, morph });
   ctx.groundReveal = s;
+  // Turning to walk, the plane swoops into the scarf; turning back, it flies off again.
+  if (planeState === 'circling') toScarf(s >= HELLO.turnAt);
 }
 
-/** A line from the dot to the scarf pin that loops twice on the way (a prolate cycloid). */
+/** The plane's outline, nose toward +x (a dart seen from the side, one wing toward us). */
+const PLANE_D = ['M-11 -2.5 L11 0 L-11 5 L-6 0.8 Z', 'M-6 0.8 L11 0', 'M-6 0.8 L-7.5 7.5 L2.5 2.2'];
+
+function setPlane(x: number, y: number, deg: number, size: number) {
+  plane.setAttribute(
+    'transform',
+    `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${size.toFixed(3)})`,
+  );
+}
+
+/**
+ * The plane's free flight, steered like a real one: constant speed, and it only ever turns
+ * smoothly. Its turning drifts slowly (sines at unrelated speeds), so now and then it banks into a
+ * long loop; when it strays past its area it curves gently back. Kept in the portrait's units
+ * around a centre above his head, and drawn scaled to him (it shrinks as the camera pulls back).
+ */
+const flight = { x: 0, y: 0, a: 0, t: 0 };
+
+function resetFlight(heading = -0.3) {
+  flight.x = -HELLO.orbit.w * 0.8;
+  flight.y = HELLO.orbit.h * 0.3;
+  flight.a = heading;
+  flight.t = 0;
+}
+
+const wrapAngle = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
+
+function steer(dt: number) {
+  const O = HELLO.orbit;
+  const f = flight;
+  f.t += dt;
+  const t = f.t;
+  let turn =
+    O.turn * (Math.sin(0.45 * t) + 0.7 * Math.sin(1.1 * t + 1.7) + 0.35 * Math.sin(2.3 * t + 0.6));
+  // Past the edge of its area: curve back toward the middle, harder the further out it is.
+  const out = Math.hypot(f.x / O.w, f.y / O.h) - 1;
+  if (out > 0) turn += wrapAngle(Math.atan2(-f.y, -f.x) - f.a) * O.home * Math.min(1, out * 2);
+  f.a += turn * dt;
+  f.x += Math.cos(f.a) * O.speed * dt;
+  f.y += Math.sin(f.a) * O.speed * dt;
+}
+
+/** The plane's world position from its flight state. */
+function flightAt(): [number, number] {
+  const k = ctx.walker.scale / HELLO.portraitScale;
+  const O = HELLO.orbit;
+  return [ctx.pin.x + (O.at.x + flight.x) * k, ctx.pin.y + (O.at.y + flight.y) * k];
+}
+
+/** A smooth curve through points: quadratic segments between their midpoints (no corners). */
+function smoothD(pts: number[][]): string {
+  if (pts.length < 2) return '';
+  const f = (p: number[]) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  const mid = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  let d = `M${f(pts[0])}`;
+  for (let i = 1; i < pts.length - 1; i++) d += ` Q${f(pts[i])} ${f(mid(pts[i], pts[i + 1]))}`;
+  return `${d} L${f(pts[pts.length - 1])}`;
+}
+
+const tickPlane = (_time: number, deltaMs = 16) => {
+  if (planeState !== 'circling') return;
+  if (!ctx.reducedMotion) steer(Math.min(50, deltaMs) / 1000);
+  const [ox, oy] = flightAt();
+  const m = swoop.m;
+  // Swooping to the scarf: from wherever it is in its loop to the knot at his neck.
+  const x = ox + (ctx.pin.x - ox) * m;
+  const y = oy + (ctx.pin.y - oy) * m;
+  const heading = (flight.a * 180) / Math.PI;
+  const size = HELLO.plane.flight * ctx.walker.scale * (1 - m);
+  plane.style.display = m > 0.995 ? 'none' : '';
+  setPlane(x, y, heading, size);
+  // A red trail behind it while it flies free, fading away toward its tail.
+  if (m > 0.02 || ctx.reducedMotion) {
+    trailPts.length = 0;
+    trails.forEach((el) => el.setAttribute('d', ''));
+    return;
+  }
+  const last = trailPts[trailPts.length - 1];
+  const step = 2 * (ctx.walker.scale / HELLO.portraitScale);
+  if (!last || Math.hypot(x - last[0], y - last[1]) > step) trailPts.push([x, y]);
+  if (trailPts.length > HELLO.orbit.trail) trailPts.shift();
+  const pts = [...trailPts, [x, y]];
+  const per = Math.ceil(pts.length / trails.length);
+  trails.forEach((el, i) => {
+    const part = pts.slice(i * per, (i + 1) * per + 1);
+    el.setAttribute('d', smoothD(part));
+  });
+};
+
+/** The plane swoops into the scarf at his neck (or flies back out of it). */
+function toScarf(on: boolean) {
+  const target = on ? 1 : 0;
+  if (swoopTo === target) return;
+  swoopTo = target;
+  if (!on) ctx.thread.setVisible(false);
+  gsap.to(swoop, {
+    m: target,
+    duration: ctx.reducedMotion ? 0 : 0.45,
+    ease: 'power2.inOut',
+    overwrite: true,
+    onComplete: () => {
+      if (on) ctx.thread.setVisible(true);
+    },
+  });
+}
+
+/** After its entrance (or straight away when the intro is skipped), the plane flies free. */
+function startCircling() {
+  planeState = 'circling';
+  plane.style.display = '';
+  swoop.m = swoopTo = pull >= HELLO.turnAt ? 1 : 0;
+  ctx.thread.setVisible(swoop.m === 1);
+  tickPlane(0, 0);
+}
+
+/** The entrance: from the dot to where its free flight begins, looping twice (a prolate cycloid). */
 function loopPath(ax: number, ay: number, bx: number, by: number): string {
   const pts: [number, number][] = [];
   const N = 90;
@@ -84,7 +211,8 @@ function finishIntro() {
   gsap.set(helloLines(), { opacity: 1, y: 0 });
   introPath.style.display = 'none';
   dot.style.display = 'none';
-  ctx.thread.setVisible(true);
+  if (planeState === 'waiting') resetFlight();
+  startCircling();
   document.documentElement.classList.add('intro-ready', 'intro-done');
 }
 
@@ -102,8 +230,10 @@ function prepareIntro() {
 function playIntro() {
   const T = HELLO.intro;
   const p = portraitParts();
-  const pin = ctx.pin;
-  introPath.setAttribute('d', loopPath(HELLO.dot.x, HELLO.dot.y, pin.x, pin.y));
+  // The entrance ends where the free flight starts, heading the same way.
+  resetFlight();
+  const [ex, ey] = flightAt();
+  introPath.setAttribute('d', loopPath(HELLO.dot.x, HELLO.dot.y, ex, ey));
   const len = introPath.getTotalLength();
 
   const tl = gsap.timeline({
@@ -115,50 +245,56 @@ function playIntro() {
   });
   intro = tl;
 
-  // 1. The dot runs right, drawing the red line behind it; it loops twice.
-  tl.call(() => dot.classList.remove('is-breathing'));
+  // 1. The dot folds into a paper plane and flies in on a looping path, drawing the red trail.
+  const P = HELLO.plane;
+  const fly = { p: 0 };
+  tl.call(() => {
+    dot.classList.remove('is-breathing');
+    planeState = 'flying';
+    plane.style.display = '';
+  });
+  tl.to(dot, { attr: { r: 0 }, duration: 0.15, ease: 'power2.in' }, 0);
   tl.fromTo(
     introPath,
     { drawSVG: '0%' },
+    { drawSVG: '100%', duration: T.dot, ease: 'power1.inOut' },
+    0,
+  );
+  tl.to(
+    fly,
     {
-      drawSVG: '100%',
+      p: 1,
       duration: T.dot,
       ease: 'power1.inOut',
       onUpdate() {
-        const pt = introPath.getPointAtLength(len * this.progress());
-        dot.setAttribute('cx', pt.x.toFixed(1));
-        dot.setAttribute('cy', pt.y.toFixed(1));
+        const d = len * fly.p;
+        const a = introPath.getPointAtLength(Math.max(0, d - 2));
+        const b = introPath.getPointAtLength(Math.min(len, d + 2));
+        const heading = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+        // Grows as it takes off.
+        const size = P.flight * ctx.walker.scale * Math.min(1, fly.p * 6);
+        const at = introPath.getPointAtLength(d);
+        setPlane(at.x, at.y, heading, size);
       },
     },
+    0,
   );
-  // …and becomes the scarf: the line morphs into the live rope (tail end first), the wrap appears.
-  tl.to(dot, { attr: { r: 0 }, duration: 0.2, ease: 'power2.out' }, T.dot - 0.05);
-  // Built at that moment so it aims at where the rope is now (if the intro is skipped, the
-  // path is simply hidden at the end of the handover).
+  // 2. It flies on freely; the entrance trail fades away from its far end.
   tl.call(
     () => {
-      const rope = ctx.thread.pathD(true);
-      if (!rope) return; // the rope hasn't started yet (e.g. a background tab): just hand over
-      gsap.to(introPath, {
-        morphSVG: { shape: rope },
-        duration: T.handover,
-        ease: 'power1.inOut',
-      });
+      // Carry on in the direction the entrance ended in.
+      const a = introPath.getPointAtLength(Math.max(0, len - 6));
+      const b = introPath.getPointAtLength(len);
+      flight.a = Math.atan2(b.y - a.y, b.x - a.x);
+      startCircling();
     },
     [],
     T.dot,
   );
-  if (p.wrap) tl.to(p.wrap, { opacity: 1, duration: 0.15 }, T.dot);
-  tl.call(
-    () => {
-      introPath.style.display = 'none';
-      ctx.thread.setVisible(true);
-    },
-    [],
-    T.dot + T.handover,
-  );
+  tl.to(introPath, { drawSVG: '100% 100%', duration: T.handover, ease: 'power2.inOut' }, T.dot);
+  tl.call(() => (introPath.style.display = 'none'), [], T.dot + T.handover);
 
-  // 2. The contour draws in from the scarf outward, each line from its end nearest the neck.
+  // 3. Any contour lines draw in from the neck outward, each from its end nearest it.
   const items = p.lines.map((el) => {
     const L = el.getTotalLength();
     const a = el.getPointAtLength(0);
@@ -181,7 +317,7 @@ function playIntro() {
     );
   }
 
-  // 3. Solids wipe in (top to bottom), shadow settles.
+  // 4. Solids wipe in (top to bottom), shadow settles.
   const solidsAt = T.dot + T.draw;
   tl.to(
     p.fills,
@@ -190,7 +326,7 @@ function playIntro() {
   );
   tl.to(p.shadow, { opacity: 1, duration: T.fill, ease: 'power2.out' }, solidsAt);
 
-  // 4. Text, line by line.
+  // 5. Text, line by line.
   tl.fromTo(
     helloLines(),
     { opacity: 0, y: 12 },
@@ -261,8 +397,20 @@ export const hello: Chapter = {
     dot.setAttribute('cx', String(HELLO.dot.x));
     dot.setAttribute('cy', String(HELLO.dot.y));
     dot.setAttribute('r', '5');
-    g.append(thread, dot);
+    plane = document.createElementNS(SVGNS, 'g');
+    plane.setAttribute('data-anim', 'thread-plane-intro');
+    plane.setAttribute('class', 'paper-plane');
+    plane.innerHTML = PLANE_D.map((d) => `<path d="${d}"/>`).join('');
+    plane.style.display = 'none';
+    for (let i = 0; i < HELLO.orbit.fade; i++) {
+      const el = document.createElementNS(SVGNS, 'path');
+      el.style.opacity = ((i + 1) / HELLO.orbit.fade) ** 1.6 + '';
+      thread.appendChild(el);
+      trails.push(el);
+    }
+    g.append(thread, plane, dot);
     world.appendChild(g);
+    gsap.ticker.add(tickPlane);
 
     // First pose is set without a morph: the intro hides and draws the portrait itself.
     applyPull(0, false);

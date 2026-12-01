@@ -39,12 +39,23 @@ const frameNames = [
   'sit-pier',
   'hang',
 ];
-const frames = frameNames.map((name) => {
+// Frames that repeat a drawing (the flip-book reuses poses) share one inlined copy: the copy lists
+// every frame name it stands for, and the engine maps them all to it.
+const unique = new Map<string, { name: string; also: string[] }>();
+const frames: { name: string; also: string[]; inner: string }[] = [];
+for (const name of frameNames) {
   const raw = art[`../art/walker/${name}.svg`];
   if (!raw) throw new Error(`Missing walker frame: ${name}.svg`);
   // On the walk the scarf tail is a live rope (src/walk/thread.ts); frames carry only the wrap.
-  return { name, inner: innerArt(withScarf(raw, { tail: false })) };
-});
+  const inner = innerArt(withScarf(raw, { tail: false, front: name === 'portrait' }));
+  const first = unique.get(inner);
+  if (first) first.also.push(name);
+  else {
+    const f = { name, also: [] as string[], inner };
+    unique.set(inner, f);
+    frames.push(f);
+  }
+}
 
 const { about, experience, skills, projects, contact, ui } = site;
 const featured = projects.filter((p) => p.featured).slice(0, 6);
@@ -116,8 +127,9 @@ const mailto = `mailto:${contact.email}`;
                 {frames.map((f) => (
                   <g
                     data-frame={f.name}
+                    data-also={f.also.length ? f.also.join(' ') : undefined}
                     transform="translate(-60 -360)"
-                    display={f.name === 'idle' ? undefined : 'none'}
+                    display={f.name === 'idle' || f.also.includes('idle') ? undefined : 'none'}
                     set:html={f.inner}
                   />
                 ))}

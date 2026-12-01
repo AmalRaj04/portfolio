@@ -7,7 +7,7 @@
 
 import { gsap } from 'gsap';
 import { site } from '../content/site';
-import { SCARF_TAIL_D } from '../lib/walker';
+import { tailD } from '../lib/walker';
 import { figureBox, layout, STAIRS, WALKER } from './config';
 import type { ChapterId } from './config';
 import { ctx } from './context';
@@ -57,7 +57,8 @@ function walkerFigure(frame: string, x: number, y: number, scale: number): SVGGE
   if (neck && scarf) {
     const tail = document.createElementNS(SVGNS, 'path');
     tail.setAttribute('class', 'tail');
-    tail.setAttribute('d', SCARF_TAIL_D);
+    const back = Number(neck.getAttribute('data-span')?.split(' ')[0] ?? -8);
+    tail.setAttribute('d', tailD(back));
     scarf.appendChild(tail);
   }
   g.appendChild(clone);

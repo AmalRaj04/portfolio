@@ -8,8 +8,12 @@ import { ctx } from './context';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-/** Where the raised hand is in the hang frame, from the frame's feet-centre (60, 360). */
-const HAND = { x: (136 - 60) * WALKER.scale, y: (-37 - 360) * WALKER.scale };
+/**
+ * Between his raised fists in the hang frame, from the frame's feet-centre (60, 360), and half the
+ * gap between them (scripts/trace-walker-art.py prints these as hang_grip).
+ */
+const HAND = { x: (62.4 - 60) * WALKER.scale, y: (30.6 - 360) * WALKER.scale };
+const GRIP = 21.5 * WALKER.scale;
 
 /** Progress across the glide (0–1) at which each beat happens. */
 const BEATS = { open: [0.02, 0.2], close: [0.9, 0.995], standDown: 0.985 } as const;
@@ -28,7 +32,7 @@ interface Stroke {
 /**
  * Placeholder paraglider art in a local frame: his hand is at (0, 0) on the risers and the canopy
  * arcs above him, seen from the front and a little below. The canopy is a crescent of cells; the
- * suspension lines fan down from its underside and gather into two risers at his hands.
+ * suspension lines fan down from its underside and run down to his two raised fists.
  */
 function art() {
   const W = 200; // half span
@@ -68,11 +72,10 @@ function art() {
   for (const s of [0.94, 0.68, 0.4, 0.14]) {
     for (const side of [-1, 1]) {
       const [x, y] = bot(side * s);
-      const rx = side * 5;
-      lines.push(`M${r(x)} ${r(y)} Q${r(x * 0.35 + rx)} ${r(y * 0.45)} ${rx} -10`);
+      const rx = side * GRIP;
+      lines.push(`M${r(x)} ${r(y)} Q${r(x * 0.35 + rx)} ${r(y * 0.45)} ${rx} 0`);
     }
   }
-  const risers = ['M-5 -10 L-1 0', 'M5 -10 L1 0'];
   // Every other cell near each tip is shaded with hatching.
   const hatch: string[] = [];
   for (const k of [1, 3, 10, 12]) {
@@ -85,7 +88,7 @@ function art() {
       hatch.push(`M${r(a[0] + 2)} ${r(a[1] + 3)} L${r(b[0] - 2)} ${r(b[1] - 3)}`);
     }
   }
-  return { canopy: [...edges, ...tips, ...cells], lines: [...lines, ...risers], hatch };
+  return { canopy: [...edges, ...tips, ...cells], lines, hatch };
 }
 
 export function createChute(scenes: SVGGElement) {

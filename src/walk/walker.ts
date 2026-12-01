@@ -4,6 +4,7 @@
 
 import { gsap } from 'gsap';
 import { STAIRS, THREAD, WALKER } from './config';
+import { knotAt } from '../lib/walker';
 
 export interface PoseOptions {
   /** Force a facing while the pose is held (scene poses are drawn facing right). */
@@ -26,7 +27,11 @@ export interface StepInfo {
 
 export function createWalker(el: SVGGElement) {
   const frames = new Map<string, SVGGElement>();
-  el.querySelectorAll<SVGGElement>('[data-frame]').forEach((g) => frames.set(g.dataset.frame!, g));
+  // A drawing shared by several frames is inlined once; data-also lists the other names it stands for.
+  el.querySelectorAll<SVGGElement>('[data-frame]').forEach((g) => {
+    frames.set(g.dataset.frame!, g);
+    g.dataset.also?.split(' ').forEach((n) => frames.set(n, g));
+  });
   const walkNames = Array.from({ length: WALKER.frames }, (_, i) => `walk-0${i + 1}`);
   const climbNames = Array.from({ length: CLIMB_FRAMES }, (_, i) => `climb-0${i + 1}`);
 
@@ -34,9 +39,17 @@ export function createWalker(el: SVGGElement) {
   const necks = new Map<string, { x: number; y: number }>();
   frames.forEach((g, name) => {
     const c = g.querySelector('[data-anchor="neck"]');
+    // The rope leaves the scarf's knot, on the back edge of the neck when the drawing gives it.
+    const knot = c?.getAttribute('data-knot')?.split(' ').map(Number);
+    const back = c?.getAttribute('data-span')?.split(' ')[0];
+    const off = knot
+      ? { x: knot[0], y: knot[1] }
+      : back != null
+        ? knotAt(Number(back))
+        : THREAD.offset;
     necks.set(name, {
-      x: Number(c?.getAttribute('cx') ?? 66) - 60 + THREAD.offset.x,
-      y: Number(c?.getAttribute('cy') ?? 53) - 360 + THREAD.offset.y,
+      x: Number(c?.getAttribute('cx') ?? 66) - 60 + off.x,
+      y: Number(c?.getAttribute('cy') ?? 53) - 360 + off.y,
     });
   });
 

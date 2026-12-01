@@ -105,6 +105,15 @@ ol {
   fill: currentColor;
   stroke: none;
 }
+/* Shapes that hide what is behind them: the traced Walker's silhouette, a front leg over the back one. */
+.art [data-part='line'] .paper,
+.art [data-part='fill'] .paper {
+  fill: var(--paper);
+}
+/* Soft shadow patches in the sketched head and hair (ink at low opacity). */
+.art [data-part='fill'] .shade {
+  opacity: 0.32;
+}
 .art [data-part='shadow'] * {
   fill: currentColor;
   stroke: none;
@@ -124,19 +133,22 @@ ol {
 }
 .art [data-anim='scarf'] .wrap {
   fill: currentColor;
-  stroke: currentColor;
-  stroke-width: var(--sw);
-  stroke-linejoin: round;
-  vector-effect: var(--ve);
+  stroke: none;
 }
+/* The thread: a red line the weight of the drawing's own lines, tied at the neck with a small knot. */
 .art [data-anim='scarf'] .tail,
 .art [data-anim^='thread'] path {
   fill: none;
   stroke: currentColor;
-  stroke-width: calc(var(--sw) * 1.4);
+  stroke-width: calc(var(--sw) * 1.05);
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: var(--ve);
+}
+/* The live scarf tail: widths are set per piece by src/walk/thread.ts, in world units. */
+.art [data-anim^='thread'] .cloth,
+.art [data-anim^='thread'] .edge {
+  vector-effect: none;
 }
 
 /* Cross-document view transitions: a project frame on the stall morphs into the project page's

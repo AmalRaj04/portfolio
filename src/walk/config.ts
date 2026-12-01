@@ -55,15 +55,35 @@ export const HELLO = {
   /** Intro timing in seconds (all of it under 4 s). */
   intro: {
     minWait: 0.5,
-    dot: 0.75,
-    handover: 0.3,
-    draw: 1.8,
+    /** The paper plane's flight from the dot to his shoulder. */
+    dot: 1.5,
+    /** The trail behind it fading away after it lands. */
+    handover: 0.5,
+    draw: 0.6,
     fill: 0.2,
     textDelay: 0.3,
     line: 0.5,
     stagger: 0.12,
   },
   blink: { min: 4, max: 7 },
+  /** The paper plane's size (× the Walker's scale). */
+  plane: { flight: 1.3 },
+  /**
+   * Its free flight until he walks (world units at the portrait's scale): it roams an ellipse
+   * `w` × `h` (half-sizes) centred at `at` from the thread's pin at his neck, at `speed` units/s,
+   * turning up to about `turn` rad/s (long loops when that lasts), curving back at the edge with
+   * strength `home`. The trail is `trail` points long, in `fade` pieces fading toward its tail.
+   */
+  orbit: {
+    at: { x: -60, y: -150 },
+    w: 170,
+    h: 75,
+    speed: 140,
+    turn: 1.5,
+    home: 5,
+    trail: 140,
+    fade: 28,
+  },
   headTurnDeg: 4,
 } as const;
 
