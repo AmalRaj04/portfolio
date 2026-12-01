@@ -37,6 +37,7 @@ const frameNames = [
   'sit-read',
   'apron',
   'sit-pier',
+  'hang',
 ];
 const frames = frameNames.map((name) => {
   const raw = art[`../art/walker/${name}.svg`];
@@ -192,7 +193,6 @@ const mailto = `mailto:${contact.email}`;
                 </li>
               ))}
             </ul>
-            <p class="skill-note mono" aria-hidden="true"></p>
           </ChapterText>
 
           <ChapterText figure={fig.projects} id="projects" class="text-projects">

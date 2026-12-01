@@ -22,6 +22,7 @@ import { findWorld, groundDrawer } from './world';
 import type { Chapter } from './chapters/types';
 import { hello } from './chapters/hello';
 import { mountTransits, resetTransits, updateTransits } from './chapters/transits';
+import { createChute } from './chute';
 import { about } from './chapters/about';
 
 gsap.registerPlugin(DrawSVGPlugin, MorphSVGPlugin);
@@ -95,8 +96,7 @@ function boot() {
     const mag = Math.abs(d.deltaY);
     const G = SCROLL.gates;
     // A new scroll, not the tail of the last one: a pause, a turn, or deltas growing again.
-    const fresh =
-      now - lastAt > G.gapMs || dir !== heldDir || mag > lastMag * G.newSwipe + 2;
+    const fresh = now - lastAt > G.gapMs || dir !== heldDir || mag > lastMag * G.newSwipe + 2;
     // Momentum always shrinks; steady deltas mean someone is turning the wheel on purpose.
     steady = mag > 4 && mag >= lastMag * 0.98 ? steady + 1 : 0;
     lastAt = now;
@@ -167,6 +167,7 @@ function boot() {
   add(hello);
   add(about);
   mountTransits(refs.scenes, refs.svg.querySelector('defs')!, transits);
+  const chute = createChute(refs.scenes);
   const loadNear = (camX: number, p: number) => {
     for (const c of chapters) {
       const load = LAZY[c.id];
@@ -311,6 +312,7 @@ function boot() {
     const pt = refs.walkPath.getPointAtLength(d);
     const step = stepAt(d);
 
+    chute.update(d, pt.x, pt.y, now);
     const w = walker.update(d, pt.x, pt.y, now, step);
     ctx.pin = { x: w.pinX, y: w.pinY };
     camera.follow(
@@ -371,6 +373,7 @@ function boot() {
       onComplete: () => {
         loaded.forEach((ch) => ch.reset?.());
         resetTransits();
+        chute.reset();
         ground.reset();
         rewinding = false;
       },

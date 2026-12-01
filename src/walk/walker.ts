@@ -50,6 +50,8 @@ export function createWalker(el: SVGGElement) {
   let lastD: number | null = null;
   let lastX: number | null = null;
   let lastMoveAt = -Infinity;
+  let tilt = 0;
+  let tiltPivot = { x: 0, y: 0 };
   let reverseSince: number | null = null;
 
   /** Line morph between two frames: paths pair up by order; unpaired ones fade in. */
@@ -107,6 +109,11 @@ export function createWalker(el: SVGGElement) {
       scale = s;
       el.style.setProperty('--walker-scale', s.toFixed(4));
     },
+    /** Rotate the whole figure by `deg` about `pivot` (world units from his feet); 0 = upright. */
+    setTilt(deg: number, pivot: { x: number; y: number } = { x: 0, y: 0 }) {
+      tilt = deg;
+      tiltPivot = pivot;
+    },
     /** Hold a scene pose (null returns to the walk/idle cycle). Morphs on the next update. */
     setPose(name: string | null, opts: PoseOptions = {}) {
       if (name === pose) return;
@@ -162,15 +169,28 @@ export function createWalker(el: SVGGElement) {
       show(next, poseChange);
       if (poseChange) pendingMorph = false;
 
+      const turn = tilt
+        ? ` rotate(${tilt.toFixed(2)} ${tiltPivot.x.toFixed(1)} ${tiltPivot.y.toFixed(1)})`
+        : '';
       el.setAttribute(
         'transform',
-        `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(facing * scale).toFixed(4)} ${scale.toFixed(4)})`,
+        `translate(${x.toFixed(2)} ${y.toFixed(2)})${turn} scale(${(facing * scale).toFixed(4)} ${scale.toFixed(4)})`,
       );
 
       const neck = necks.get(current) ?? { x: 6, y: -307 };
+      let nx = facing * scale * neck.x;
+      let ny = scale * neck.y;
+      if (tilt) {
+        // The scarf hangs from where the neck is after the turn.
+        const r = (tilt * Math.PI) / 180;
+        const dx = nx - tiltPivot.x;
+        const dy = ny - tiltPivot.y;
+        nx = tiltPivot.x + dx * Math.cos(r) - dy * Math.sin(r);
+        ny = tiltPivot.y + dx * Math.sin(r) + dy * Math.cos(r);
+      }
       return {
-        pinX: x + facing * scale * neck.x,
-        pinY: y + scale * neck.y,
+        pinX: x + nx,
+        pinY: y + ny,
         vx,
         facing,
       };

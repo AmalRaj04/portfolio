@@ -112,7 +112,7 @@ export const SEGMENTS: Segment[] = [
   { kind: 'chapter', id: 'about', share: 14, length: 2200, restAt: 0.45, hold: [0.3, 0.75] },
   { kind: 'transit', id: 'birds', share: 4, length: 960 },
   { kind: 'stairs', id: 'experience', share: 30 },
-  { kind: 'roof', id: 'rooftop', share: 4 },
+  { kind: 'roof', id: 'rooftop', share: 9 },
   // The stall's frames stay up while he walks on, so its HTML is on from the arrival to the end.
   {
     kind: 'chapter',
@@ -147,8 +147,14 @@ export const STAIRS = {
   /** Landing object and text card, measured outward from the last step. */
   objectAt: 100,
   cardAt: 180,
-  /** Rooftop slope (rise over run) from the top landing down to the street. */
-  roofSlope: 0.55,
+  /** Glide slope (rise over run) from the ledge down to the street: a long, lazy drift. */
+  roofSlope: 0.42,
+  /** The ledge past the top banister that he walks out along before he jumps. */
+  ledge: 70,
+  /** How high the little jump lifts him, in world units. */
+  hop: 22,
+  /** The glide: uneven air on the way down (a slow swell and a quicker flutter, in world units). */
+  glide: { swell: 34, swells: 2.2, flutter: 9, flutters: 7 },
   /** Scroll split inside the chapter (fractions of its share). Per landing: flight, then hold. */
   split: { approach: 0.08, overview: 0.12, exit: 0.05, flight: 0.6 },
   /** Camera zoom-out for the overview beat: fit the staircase with this margin. */
@@ -238,6 +244,8 @@ export interface StairsBeats {
   overview: [number, number];
   exit: [number, number];
   roof: [number, number];
+  /** Path distances where he jumps off the ledge and where he lands on the street. */
+  descent: { d0: number; d1: number; tilt: { d: number; a: number }[] };
   /** Path distance where the climb starts and where each flight starts. */
   flightD: { start: number; end: number; dir: 1 | -1 }[];
 }
@@ -330,6 +338,7 @@ export function layout(roles: number, segments: Segment[] = SEGMENTS) {
         overview,
         exit: [overview[1], p1],
         roof: [p1, p1],
+        descent: { d0: 0, d1: 0, tilt: [] },
         flightD,
       };
       const cx = (g.bbox.x0 + g.bbox.x1) / 2;
@@ -348,9 +357,62 @@ export function layout(roles: number, segments: Segment[] = SEGMENTS) {
       });
     } else {
       // roof: from the top of the stairs down to the street
-      const end = geometry ? geometry.roofEnd : { x: start.x + 960, y: 0 };
-      knots.push({ p: p1, d: to(end.x, end.y) });
-      if (stairs) stairs.roof = [p, p1];
+      if (geometry) {
+        // Out along the ledge, a little hop, then a long drift down under a parachute: the curve
+        // eases in (the fall picks up), floats, and eases out into the landing.
+        const L = { x: geometry.O.x + STAIRS.ledge, y: geometry.O.y };
+        const R = geometry.roofEnd;
+        const jumpD = to(L.x, L.y);
+        const G = STAIRS.glide;
+        const N = 160;
+        // Where he is at t (0–1): an eased drop through uneven air (it fades out for the landing).
+        const at = (t: number, air = true) => {
+          const fall = t * t * (3 - 2 * t);
+          const hop = STAIRS.hop * Math.sin(Math.PI * Math.min(1, t / 0.12));
+          const calm = Math.sin(Math.PI * Math.min(1, t / 0.92));
+          const lift = air
+            ? (G.swell * Math.sin(2 * Math.PI * G.swells * t + 0.6) +
+                G.flutter * Math.sin(2 * Math.PI * G.flutters * t)) *
+              calm
+            : 0;
+          const x = L.x + (R.x - L.x) * t;
+          const y = L.y * (1 - fall) - hop - lift;
+          return { x, y: t >= 1 ? 0 : y };
+        };
+        // The rig rocks with the uneven air, and leans into the dive a little.
+        const heading = (air: boolean) => {
+          let a = 0;
+          let prev = at(0, air);
+          const out = [0];
+          for (let i = 1; i <= N; i++) {
+            const q = at(i / N, air);
+            const raw = (Math.atan2(q.y - prev.y, q.x - prev.x) * 180) / Math.PI;
+            a += ((((raw - a) % 360) + 540) % 360) - 180;
+            out.push(a);
+            prev = q;
+          }
+          out[0] = out[1];
+          return out;
+        };
+        const full = heading(true);
+        const base = heading(false);
+        const tilt: { d: number; a: number }[] = [{ d: jumpD, a: 0 }];
+        let landD = jumpD;
+        for (let i = 1; i <= N; i++) {
+          const q = at(i / N);
+          landD = to(q.x, q.y);
+          const settle = Math.min(1, (1 - i / N) / 0.06);
+          const a = 0.8 * (full[i] - base[i]) + 0.25 * base[i];
+          tilt.push({ d: landD, a: a * settle });
+        }
+        knots.push({ p: p1, d: landD });
+        if (stairs) {
+          stairs.roof = [p, p1];
+          stairs.descent = { d0: jumpD, d1: landD, tilt };
+        }
+      } else {
+        knots.push({ p: p1, d: to(start.x + 960, 0) });
+      }
     }
     p = p1;
   }

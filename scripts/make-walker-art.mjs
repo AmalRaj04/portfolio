@@ -1,5 +1,5 @@
 // Generates the PLACEHOLDER Walker art in src/art/walker/:
-//   idle.svg, walk-01..08.svg, climb-01..06.svg, sit-read.svg, apron.svg, sit-pier.svg, portrait.svg
+//   idle.svg, walk-01..08.svg, climb-01..06.svg, sit-read.svg, apron.svg, sit-pier.svg, hang.svg, portrait.svg
 // Every file follows the asset conventions: viewBox 120×360, feet at y=360, centre x=60,
 // <g id="line|fill|shadow">, and <circle id="neck" r="0"> where code attaches the scarf.
 // Exception: sit-pier's SEAT is at y=360 (the pier deck) and the legs hang below it.
@@ -453,6 +453,14 @@ for (let i = 0; i < 6; i++) {
     anchor: [60.5, 55],
   });
 }
+
+/* ---------- hang: under the parachute, one arm up on the straps, legs dangling ---------- */
+// The raised hand is at frame (136, -37): src/walk/chute.ts hangs the canopy from that point.
+files.hang = standingFigure(legFK({ a: 9, k: 16, f: 24 }), legFK({ a: -3, k: 8, f: 14 }), {
+  arm: -150,
+  settle: false,
+  comment: 'hang pose: under the parachute, arm raised on the straps (hand ≈ frame 136,-37)',
+});
 
 for (const [name, content] of Object.entries(files)) {
   writeFileSync(`src/art/walker/${name}.svg`, content);

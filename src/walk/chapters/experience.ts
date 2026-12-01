@@ -4,7 +4,7 @@
 // landing the object draws in, the card appears, and the vine grows to that height with its leaves
 // unfurling (one leaf per skill, at the landing where it started). At the top the camera eases back
 // to show the whole staircase; the vine wraps the last banister, the scarf catches on it for a
-// moment, and he steps off onto the rooftop sloping down to the street.
+// moment, and he walks out along a ledge and jumps: a parachute (chute.ts) carries him to the street.
 // Adding a role or a skill in site.ts changes all of this with no code change.
 
 import { gsap } from 'gsap';
@@ -48,7 +48,6 @@ interface Leaf {
   angle: number;
   tip: { x: number; y: number };
   label: HTMLElement | null;
-  orgs: string;
   open: boolean;
 }
 
@@ -68,7 +67,6 @@ let vineTotal = 0;
 let block: HTMLElement | null = null;
 let head: HTMLElement | null = null;
 let cards: HTMLElement[] = [];
-let note: HTMLElement | null = null;
 let p = 0;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -240,8 +238,9 @@ function update(progress: number) {
     const w = (b.x1 - b.x0 + 2 * STAIRS.overviewMargin) / 0.55;
     const h = b.y1 - b.y0 + 2 * STAIRS.overviewMargin;
     const zoom = Math.min(1, STAGE.w / w, STAGE.h / h);
-    // The staircase on the left third, the chapter title on the right.
-    const x = (b.x0 + b.x1) / 2 + (STAGE.w * 0.2) / zoom;
+    // The staircase in the middle: the roles sit on either side of it, level with their landings.
+    // Nudged left of centre: the title takes the free lower right.
+    const x = (b.x0 + b.x1) / 2 + (STAGE.w * 0.06) / zoom;
     ctx.cameraFocus = { x, y: (b.y0 + b.y1) / 2, zoom, mix };
   } else {
     ctx.cameraFocus = null;
@@ -277,26 +276,68 @@ function placeHtml() {
   // Header: at the start of the chapter and during the overview.
   const [a0, a1] = beats.approach;
   const firstFlight = beats.landings[0]?.flight ?? [a1, a1];
+  const headOverview = ramp(p, beats.overview[0] - 0.004, beats.overview[0] + 0.004);
   const headOn =
     (1 - ramp(p, firstFlight[0] + (firstFlight[1] - firstFlight[0]) * 0.3, firstFlight[1])) *
       ramp(p, a0 - 0.01, a0) +
     ramp(p, beats.overview[0], beats.overview[0] + 0.01) *
       (1 - ramp(p, beats.overview[1] - 0.005, beats.overview[1] + 0.005));
-  if (head) head.style.opacity = clamp01(headOn).toFixed(3);
+  if (head) {
+    head.style.opacity = clamp01(headOn).toFixed(3);
+    if (headOverview > 0) {
+      // In the overview the title moves into the empty lower right, under the right-hand roles.
+      const edge = ctx.toClient(g.bbox.x1, 0).x + 20;
+      const base = ctx.toClient(0, g.bbox.y1).y;
+      const w = head.offsetWidth;
+      const h = head.offsetHeight;
+      const scale = Math.max(0.4, Math.min(1, (window.innerWidth - edge - 16) / w));
+      head.style.transformOrigin = '0 0';
+      head.style.transform = `translate(${(edge - br.left).toFixed(1)}px, ${(base - h * scale - 14 - br.top).toFixed(1)}px) scale(${scale.toFixed(3)})`;
+    } else {
+      head.style.transform = '';
+    }
+  }
+
+  // Every card is on for the whole overview, so all the roles can be read at once.
+  const overviewOn =
+    ramp(p, beats.overview[0], beats.overview[0] + 0.012) *
+    (1 - ramp(p, beats.overview[1] - 0.004, beats.overview[1] + 0.004));
 
   // Cards: beside their landing, on while he stands there.
   cards.forEach((card, i) => {
     const L = beats.landings[i];
     const f = g.flights[i];
     if (!L || !f) return;
-    const o =
+    // One card at a time while he climbs; all of them together once the camera pulls back.
+    const own =
       ramp(p, L.flight[1] - 0.006, L.flight[1]) * (1 - ramp(p, L.hold[1], L.hold[1] + 0.006));
+    const o = Math.max(own, overviewOn);
     card.style.opacity = o.toFixed(3);
     card.classList.toggle('is-off', o === 0);
     if (o === 0) {
       // Parked on screen at the block's origin while hidden, so Tab can reach it without the
       // browser scrolling the page to an old off-screen position.
       card.style.transform = '';
+      return;
+    }
+    card.classList.toggle('is-overview', overviewOn > 0);
+    if (overviewOn > 0) {
+      // Beside its own landing, alternating sides like the zig-zag, all at once.
+      const here = ctx.toClient(f.E.x, f.E.y - 60);
+      const next = g.flights[i + 2] ?? g.flights[i - 2];
+      const gap = next
+        ? Math.abs(ctx.toClient(next.E.x, next.E.y).y - ctx.toClient(f.E.x, f.E.y).y)
+        : Infinity;
+      const margin = 20;
+      const w = card.offsetWidth;
+      const h = card.offsetHeight;
+      // Clear of the whole staircase: outside its right edge, or outside its left edge.
+      const edge =
+        f.dir > 0 ? ctx.toClient(g.bbox.x1, 0).x + margin : ctx.toClient(g.bbox.x0, 0).x - margin;
+      const room = f.dir > 0 ? window.innerWidth - edge - 16 : edge - 16;
+      const scale = Math.max(0.3, Math.min(1, room / w, (gap * 0.92) / h));
+      const x = f.dir > 0 ? edge : edge - w * scale;
+      card.style.transform = `translate(${(x - br.left).toFixed(1)}px, ${(here.y - (h * scale) / 2 - br.top).toFixed(1)}px) scale(${scale.toFixed(3)})`;
       return;
     }
     const at = ctx.toClient(f.E.x + f.dir * STAIRS.cardAt, f.E.y - 150);
@@ -330,13 +371,6 @@ function hoverLeaf(leaf: Leaf, on: boolean) {
     }
   }
   leaf.label?.classList.toggle('is-hover', on);
-  if (!note || !block) return;
-  if (on && blockRect) {
-    note.textContent = leaf.orgs;
-    const at = ctx.toClient(leaf.tip.x, leaf.tip.y);
-    note.style.transform = `translate(${(at.x - blockRect.left).toFixed(1)}px, ${(at.y - blockRect.top + 16).toFixed(1)}px)`;
-  }
-  note.classList.toggle('is-visible', on);
 }
 
 export const experience: Chapter = {
@@ -390,22 +424,18 @@ export const experience: Chapter = {
       }
     });
 
-    // The rooftop: from the last banister down to the street (placeholder, drawn by code).
+    // The ledge past the last banister, where he jumps (placeholder, drawn by code).
     const roof = document.createElementNS(SVGNS, 'g');
     roof.setAttribute('class', 'roof');
     const O = g.O;
-    const R = g.roofEnd;
+    const E = O.x + STAIRS.ledge;
     const tiles: string[] = [];
-    for (let t = 0.12; t < 0.95; t += 0.11) {
-      const x = O.x + (R.x - O.x) * t;
-      const y = O.y + (R.y - O.y) * t;
-      tiles.push(
-        `M${x.toFixed(1)} ${(y + 1).toFixed(1)} L${(x - 6).toFixed(1)} ${(y + 13).toFixed(1)}`,
-      );
+    for (let x = O.x + 8; x < E - 6; x += 12) {
+      tiles.push(`M${x} ${O.y + 1} L${x - 6} ${O.y + 12}`);
     }
     roof.innerHTML =
-      `<g data-part="line"><path d="M${O.x - 6} ${O.y + 0.5} L${R.x + 4} ${R.y}"/>` +
-      `<path d="M${O.x - 6} ${O.y} L${O.x - 8} ${O.y + 12} L${R.x - 16} ${R.y + 0.5}"/></g>` +
+      `<g data-part="line"><path d="M${O.x - 6} ${O.y + 0.5} L${E} ${O.y + 0.5}"/>` +
+      `<path d="M${O.x - 6} ${O.y} L${O.x - 8} ${O.y + 12} L${E - 6} ${O.y + 12} L${E} ${O.y + 0.5}"/></g>` +
       `<g data-part="hatch"><path d="${tiles.join(' ')}"/></g>`;
     scene.appendChild(roof);
     roofDraw = drawGroup(roof, { each: 0.6 });
@@ -492,7 +522,6 @@ export const experience: Chapter = {
           leafG.setAttribute('transform', `translate(${pt.x} ${pt.y}) scale(0)`);
           leafG.innerHTML = `${leafArt}<g data-anim="thread-leaf" style="display:none">${leafArt.replace(/data-part="line"/g, '')}</g>`;
           vine.appendChild(leafG);
-          const orgsList = content.experience.slice(Math.max(0, since)).map((x) => x.org);
           const leaf: Leaf = {
             g: leafG,
             s: s0,
@@ -501,7 +530,6 @@ export const experience: Chapter = {
             angle,
             tip: { x: pt.x + Math.cos(rad) * 22, y: pt.y + Math.sin(rad) * 22 },
             label: labels.find((l) => l.dataset.skill === String(sk.i)) ?? null,
-            orgs: `${content.ui.usedAt} ${orgsList.join(', ')}`,
             open: false,
           };
           leaf.label?.classList.toggle('to-left', Math.cos(rad) < 0);
@@ -518,7 +546,6 @@ export const experience: Chapter = {
     block = document.querySelector<HTMLElement>('[data-chapter-text="experience"]');
     head = block?.querySelector<HTMLElement>('.stairs-head') ?? null;
     cards = Array.from(block?.querySelectorAll<HTMLElement>('[data-landing]') ?? []);
-    note = block?.querySelector<HTMLElement>('.skill-note') ?? null;
     cards.forEach((card, i) =>
       card.addEventListener('focusin', (e) => {
         // This card's landing, not the chapter's rest point.

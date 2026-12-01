@@ -263,6 +263,23 @@ html.js.intro-ready .scroll-hint {
   pointer-events: auto;
   opacity: 0;
 }
+/* In the overview every card is shown at once, so they are compact and share one column. */
+.landing-card {
+  transform-origin: 0 0;
+}
+.landing-card.is-overview {
+  width: 300px;
+  gap: 0.15rem;
+}
+.landing-card.is-overview .card-role {
+  font-size: 1.375rem;
+}
+.landing-card.is-overview .card-lines {
+  margin-top: 0.25rem;
+  gap: 0.1rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
 .landing-card.is-off {
   pointer-events: none;
 }
@@ -303,22 +320,6 @@ html.js.intro-ready .scroll-hint {
 }
 .vine-skill.is-hover {
   color: var(--ink);
-}
-.skill-note {
-  position: absolute;
-  left: 0;
-  top: 0;
-  margin: 0;
-  white-space: nowrap;
-  color: var(--ink);
-  background: var(--paper);
-  padding: 0.1rem 0.35rem;
-  opacity: 0;
-  transition: opacity var(--dur-hover) var(--ease-out);
-  pointer-events: none;
-}
-.skill-note.is-visible {
-  opacity: 1;
 }
 .vine-leaf {
   pointer-events: all;
@@ -597,7 +598,7 @@ html.js.intro-ready .scroll-hint {
   aspect-ratio: auto;
 }
 :is(html:not(.js), html.stack-mode)
-  :is(.stage-svg, .dusk, .book-caption, .scroll-hint, .note-arrow, .skill-note) {
+  :is(.stage-svg, .dusk, .book-caption, .scroll-hint, .note-arrow) {
   display: none;
 }
 :is(html:not(.js), html.stack-mode) .stage-texts {
