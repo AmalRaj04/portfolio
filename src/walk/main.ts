@@ -49,7 +49,10 @@ function boot() {
   const frameEl = refs.svg.parentElement!;
 
   // Smooth scroll.
-  const lenis = new Lenis({ autoRaf: false });
+  // Wheel gestures pass through the soft stops below before Lenis applies them.
+  type Wheel = { deltaX: number; deltaY: number; event: WheelEvent | TouchEvent };
+  let gate: (d: Wheel) => boolean = () => true;
+  const lenis = new Lenis({ autoRaf: false, virtualScroll: (d) => gate(d as Wheel) });
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
 
@@ -72,6 +75,54 @@ function boot() {
   window.addEventListener('resize', measureScroll);
   lenis.on('scroll', measureScroll);
   const scrollFor = (p: number) => st.start + p * (st.end - st.start);
+
+  // Soft stops at each chapter's rest point (see SCROLL.gates).
+  // Every chapter's rest, plus each landing on the stairs (each has its own card).
+  const stops = [
+    ...chapters.filter((c) => c.rest > 0).map((c) => c.rest),
+    ...(stairs?.landings.map((l) => (l.hold[0] + l.hold[1]) / 2) ?? []),
+  ].sort((a, b) => a - b);
+  let holding = false;
+  let heldDir = 0;
+  let heldSince = 0;
+  let lastAt = 0;
+  let lastMag = 0;
+  let steady = 0;
+  gate = (d) => {
+    if (!SCROLL.gates.enabled || !d.event.type.includes('wheel') || d.deltaY === 0) return true;
+    const now = performance.now();
+    const dir = Math.sign(d.deltaY);
+    const mag = Math.abs(d.deltaY);
+    const G = SCROLL.gates;
+    // A new scroll, not the tail of the last one: a pause, a turn, or deltas growing again.
+    const fresh =
+      now - lastAt > G.gapMs || dir !== heldDir || mag > lastMag * G.newSwipe + 2;
+    // Momentum always shrinks; steady deltas mean someone is turning the wheel on purpose.
+    steady = mag > 4 && mag >= lastMag * 0.98 ? steady + 1 : 0;
+    lastAt = now;
+    lastMag = mag;
+    if (holding && (fresh || steady >= G.steadyEvents || now - heldSince > G.maxHoldMs)) {
+      holding = false;
+    }
+    if (holding) {
+      // The leftover momentum is held at the stop (cancelled so the page stays put).
+      if (d.event.cancelable) d.event.preventDefault();
+      return false;
+    }
+    const from = lenis.targetScroll;
+    const to = from + d.deltaY;
+    for (const r of stops) {
+      const y = scrollFor(r);
+      if ((from < y - 1 && to >= y) || (from > y + 1 && to <= y)) {
+        d.deltaY = y - from;
+        holding = true;
+        heldDir = dir;
+        heldSince = now;
+        break;
+      }
+    }
+    return true;
+  };
   const goTo = (p: number, duration: number = SCROLL.stopJumpS) =>
     lenis.scrollTo(scrollFor(p), { duration, easing: powerInOut });
 
@@ -155,9 +206,11 @@ function boot() {
   let lastScrollAt = performance.now();
   let snapUntil = 0;
   let settledOn: number | null = null;
+  let lastDir = 0;
   lenis.on('scroll', () => {
     const now = performance.now();
     lastScrollAt = now;
+    if (lenis.direction) lastDir = lenis.direction;
     if (now > snapUntil) settledOn = null;
     if (!ctx.scrolled) {
       ctx.scrolled = true;
@@ -169,6 +222,9 @@ function boot() {
     const p = st.progress;
     const ch = chapters.find((c) => p >= c.p0 && p <= c.p1);
     if (!ch || Math.abs(p - ch.rest) > SCROLL.snap.window) return;
+    // Only pull toward a rest he is walking up to, never back to one being left.
+    const leaving = (p > ch.rest && lastDir > 0) || (p < ch.rest && lastDir < 0);
+    if (leaving) return;
     if (settledOn === ch.rest || Math.abs(scrollFor(ch.rest) - lenis.scroll) < 1) return;
     snapUntil = now + SCROLL.snap.durationS * 1000 + 150;
     lenis.scrollTo(scrollFor(ch.rest), {

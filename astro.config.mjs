@@ -8,4 +8,6 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file' },
   image: { responsiveStyles: false },
+  // The dev toolbar sits over the progress line while working on the walk.
+  devToolbar: { enabled: false },
 });

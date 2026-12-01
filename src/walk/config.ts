@@ -31,6 +31,14 @@ export const SCROLL = {
   lengthVh: 1000,
   scrub: 1,
   snap: { window: 0.03, afterMs: 300, durationS: 0.6 },
+  /**
+   * Soft stops: a fast wheel/trackpad scroll stops at the next chapter rest (or stair landing)
+   * instead of flying past. Only the leftover momentum of that same scroll is held there: a new
+   * swipe (deltas growing again), a pause of gapMs, or scrolling the other way walks on at once.
+   * Steady deltas (a mouse wheel turned on purpose) also walk on after steadyEvents of them;
+   * maxHoldMs is a safety cap.
+   */
+  gates: { enabled: true, gapMs: 150, newSwipe: 1.25, steadyEvents: 4, maxHoldMs: 4000 },
   stopJumpS: 1.6,
 } as const;
 
