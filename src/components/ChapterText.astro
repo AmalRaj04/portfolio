@@ -3,14 +3,17 @@
 interface Props {
   id: 'hello' | 'about' | 'experience' | 'projects' | 'contact';
   class?: string;
+  /** The chapter reveals its own lines (Chapter V shows the email first, the rest after the plane). */
+  customReveal?: boolean;
 }
-const { id, class: className } = Astro.props;
+const { id, class: className, customReveal = false } = Astro.props;
 ---
 
 <section
   id={`chapter-${id}`}
   class:list={['chapter-text', className]}
   data-chapter-text={id}
+  data-custom-reveal={customReveal ? '' : undefined}
   aria-labelledby={`chapter-${id}-title`}
 >
   <slot />

@@ -97,5 +97,7 @@ export interface SiteContent {
     bookLabel: string;
     /** Lead-in for the note on a vine leaf: 'used at: Org A, Org B'. */
     usedAt: string;
+    /** Label for the chalkboard filter buttons (screen readers). */
+    filterLabel: string;
   };
 }

@@ -8,11 +8,12 @@ function rng(seed: number) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
 
-/** The ground line: never perfectly straight, a gentle wobble every ~180 units. */
-export function groundPathD(worldLength: number, seed = 11): string {
+/** The ground line: never perfectly straight, a gentle wobble every ~180 units. Ends at endX
+ *  (where the street meets the pier). */
+export function groundPathD(endX: number, seed = 11): string {
   const rand = rng(seed);
   const x0 = -GROUND.before;
-  const x1 = worldLength + GROUND.after;
+  const x1 = endX;
   let d = `M${x0} 0.6`;
   for (let x = x0 + 180; x < x1; x += 160 + rand() * 40) {
     const y = (rand() - 0.5) * 2.2;
@@ -77,6 +78,14 @@ export function groundDrawer(ground: SVGPathElement) {
     reset() {
       drawn = 0;
       ground.style.strokeDashoffset = `${len}`;
+    },
+    get drawn() {
+      return drawn;
+    },
+    /** Set the drawn length directly (the "walk again" undraw). */
+    setDrawn(v: number) {
+      drawn = Math.max(0, Math.min(len, v));
+      ground.style.strokeDashoffset = `${len - drawn}`;
     },
   };
 }

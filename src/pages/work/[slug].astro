@@ -20,8 +20,9 @@ const { ui } = site;
 
 <Base title={`${p.title} · ${site.name}`} description={p.summary}>
   <div class="page">
-    <!-- TODO (milestone 6): return to the stall at the same scroll position. -->
-    <WalkerSign href="/" label={ui.backToStall} />
+    <!-- Back to the stall: history.back() when we came from the walk (same spot, the frame flies
+         back to its peg); otherwise the link opens the walk at the stall. -->
+    <WalkerSign href="/#stall" label={ui.backToStall} />
 
     <main id="main">
       <header class="head">
@@ -64,6 +65,7 @@ const { ui } = site;
         sizes="(min-width: 1100px) 960px, 100vw"
         loading="eager"
         class="cover"
+        style={`view-transition-name: project-${entry.id}`}
       />
 
       <article class="body">
@@ -79,6 +81,16 @@ const { ui } = site;
     </footer>
   </div>
 </Base>
+
+<script is:inline>
+  document.querySelector('.sign-link')?.addEventListener('click', (e) => {
+    const ref = document.referrer ? new URL(document.referrer) : null;
+    if (ref && ref.origin === location.origin && ref.pathname === '/' && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+</script>
 
 <style>
   .page {

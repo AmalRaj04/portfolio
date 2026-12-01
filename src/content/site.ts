@@ -202,5 +202,6 @@ export const site: SiteContent = {
     walkPending: 'The walk is still being drawn.', // TODO: remove after milestone 2
     bookLabel: 'In the book on the bench:',
     usedAt: 'used at:',
+    filterLabel: 'Show projects tagged',
   },
 };

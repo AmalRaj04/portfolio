@@ -9,12 +9,14 @@ import ChapterText from '../components/ChapterText.astro';
 import Cursor from '../components/Cursor.astro';
 import { site } from '../content/site';
 import { emphasize, formatRange, greeting, markAnchor, pad2 } from '../lib/text';
+import { Picture } from 'astro:assets';
+import { projectImage } from '../lib/images';
 import { innerArt } from '../lib/svg';
 import { withScarf } from '../lib/walker';
 import { BOIL, SCROLL, layout } from '../walk/config';
 import { groundPathD, walkPathD } from '../walk/world';
 
-const { worldEndX, points } = layout(site.experience.length);
+const { groundEndX, points } = layout(site.experience.length);
 
 // Walker frames: every frame is inlined once and swapped by the engine (flip-book).
 const art = import.meta.glob<string>('../art/walker/*.svg', {
@@ -29,6 +31,8 @@ const frameNames = [
   ...Array.from({ length: 6 }, (_, i) => `climb-0${i + 1}`),
   'portrait',
   'sit-read',
+  'apron',
+  'sit-pier',
 ];
 const frames = frameNames.map((name) => {
   const raw = art[`../art/walker/${name}.svg`];
@@ -50,6 +54,7 @@ const mailto = `mailto:${contact.email}`;
 
   <main class="walk" style={`--walk-vh: ${SCROLL.lengthVh}`}>
     <div class="stage">
+      <div class="dusk" aria-hidden="true"></div>
       <div class="stage-frame">
         <svg
           class="stage-svg art"
@@ -89,10 +94,10 @@ const mailto = `mailto:${contact.email}`;
             <path class="walk-path" d={walkPathD(points)} fill="none" stroke="none"></path>
             <g class="boil">
               <g data-part="line">
-                <path class="ground" d={groundPathD(worldEndX)}></path>
+                <path class="ground" d={groundPathD(groundEndX)}></path>
               </g>
               <g class="scenes"></g>
-              <g class="walker">
+              <g class="walker" id="walker">
                 {frames.map((f) => (
                   <g
                     data-frame={f.name}
@@ -176,31 +181,103 @@ const mailto = `mailto:${contact.email}`;
             <p class="skill-note mono" aria-hidden="true"></p>
           </ChapterText>
 
-          <ChapterText id="projects">
-            <p class="label">{site.projectsSection.label}</p>
-            <h2
-              id="chapter-projects-title"
-              class="title"
-              set:html={emphasize(site.projectsSection.title)}
-            />
-            <ul class="project-list">
-              {featured.map((p) => (
-                <li>
-                  <span class="mono">no. {pad2(p.no)}</span>
-                  <a href={`/work/${p.slug}`}>{p.title}</a>
-                </li>
-              ))}
+          <ChapterText id="projects" class="text-projects">
+            <div class="stall-head">
+              <p class="label">{site.projectsSection.label}</p>
+              <h2
+                id="chapter-projects-title"
+                class="title"
+                set:html={emphasize(site.projectsSection.title)}
+              />
+            </div>
+            <ul class="stall-frames">
+              {featured.map((p) => {
+                const base = p.image.replace(/\.[^.]+$/, '');
+                return (
+                  <li class="stall-frame" data-frame-slug={p.slug} data-tags={p.tags.join(' ')}>
+                    <a class="frame-link" href={`/work/${p.slug}`}>
+                      <span class="frame-pic" style={`view-transition-name: project-${p.slug}`}>
+                        <picture class="pic-duo">
+                          <source type="image/avif" srcset={`/duotone/${base}.avif`} />
+                          <img
+                            src={`/duotone/${base}.webp`}
+                            alt=""
+                            width="480"
+                            height="300"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </picture>
+                        <Picture
+                          class="pic-color"
+                          src={projectImage(p.image)}
+                          alt={p.alt}
+                          formats={['avif', 'webp']}
+                          widths={[320, 480]}
+                          sizes="200px"
+                          loading="lazy"
+                        />
+                        <svg
+                          class="frame-outline"
+                          viewBox="0 0 100 62.5"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            class="outline"
+                            d="M-1.5 0.6 L101.2 -0.4 M100.4 -1.5 L99.6 63.6 M101 62.8 L-1.2 63.2 M0.3 64 L-0.4 -1.2"
+                          />
+                          <path class="trace" d="M0 0 L100 0 L100 62.5 L0 62.5 Z" pathLength="1" />
+                        </svg>
+                      </span>
+                      <span class="frame-tag mono">
+                        no. {pad2(p.no)}
+                        <span class="frame-tags"> · {p.tags.join(' · ')}</span>
+                      </span>
+                      <span class="frame-title">{p.title}</span>
+                      <span class="frame-line">{p.line}</span>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
-            <p class="mono">
+            <div class="chalk" role="group" aria-label={ui.filterLabel}>
+              {site.projectsSection.filters.map((f) => (
+                <button
+                  type="button"
+                  class="mono"
+                  data-filter={f}
+                  aria-pressed={f === 'all' ? 'true' : 'false'}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+            <p class="back-room-link mono">
               <a href="/work">{ui.backRoom}</a>
             </p>
           </ChapterText>
 
-          <ChapterText id="contact">
+          <ChapterText id="contact" class="text-contact" customReveal>
             <p class="label">{contact.label}</p>
             <h2 id="chapter-contact-title" class="title" set:html={emphasize(contact.title)} />
             <p class="email">
-              <a href={mailto}>{contact.email}</a>
+              <a href={mailto} data-email={contact.email}>
+                {contact.email}
+              </a>
+              <svg
+                class="email-underline"
+                aria-hidden="true"
+                focusable="false"
+                preserveAspectRatio="none"
+                viewBox="0 0 100 4"
+              >
+                <path d="M0 2 L100 2" pathLength="1"></path>
+              </svg>
+              <span class="copied note" role="status" aria-live="polite">
+                {ui.copied}
+              </span>
             </p>
             <ul class="mono links">
               {contact.links.map((l) => (
@@ -210,7 +287,13 @@ const mailto = `mailto:${contact.email}`;
               ))}
             </ul>
             <p>{contact.closing}</p>
-            <p class="mono footer-line">{ui.footer}</p>
+            <p class="mono footer-line">
+              {ui.footer}
+              <span aria-hidden="true"> · </span>
+              <button type="button" class="walk-again mono" data-walk-again>
+                {ui.walkAgain}
+              </button>
+            </p>
           </ChapterText>
         </div>
       </div>

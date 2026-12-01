@@ -70,6 +70,8 @@ interface ChapterSegment {
   restAt: number;
   /** Part of the chapter's scroll spent standing at the rest spot (0–1 of share). */
   hold: [number, number];
+  /** When the chapter's HTML comes on (0–1 of share); defaults to the hold. */
+  textFrom?: number;
 }
 
 /** Chapter III: its geometry comes from the number of roles in site.ts (one landing each). */
@@ -103,7 +105,16 @@ export const SEGMENTS: Segment[] = [
   { kind: 'transit', id: 'birds', share: 4, length: 960 },
   { kind: 'stairs', id: 'experience', share: 30 },
   { kind: 'roof', id: 'rooftop', share: 4 },
-  { kind: 'chapter', id: 'projects', share: 22, length: 2600, restAt: 0.45, hold: [0.3, 0.8] },
+  // The stall's frames stay up while he walks on, so its HTML is on from the arrival to the end.
+  {
+    kind: 'chapter',
+    id: 'projects',
+    share: 22,
+    length: 2600,
+    restAt: 0.45,
+    hold: [0.3, 0.8],
+    textFrom: 0.22,
+  },
   { kind: 'transit', id: 'boat', share: 2, length: 960 },
   { kind: 'chapter', id: 'contact', share: 12, length: 1560, restAt: 0.55, hold: [0.45, 1] },
 ];
@@ -239,6 +250,7 @@ export function layout(roles: number, segments: Segment[] = SEGMENTS) {
   const points: (Pt & { d: number })[] = [{ x: 0, y: 0, d: 0 }];
   let stairs: StairsBeats | null = null;
   let geometry: StairsGeometry | null = null;
+  const transits: { id: string; x0: number; x1: number; p0: number; p1: number }[] = [];
 
   const here = () => points[points.length - 1];
   const to = (x: number, y: number) => {
@@ -269,6 +281,7 @@ export function layout(roles: number, segments: Segment[] = SEGMENTS) {
         p1,
         rest: seg.id === 'hello' ? 0 : (h0 + h1) / 2,
         hold: [h0, h1],
+        textRange: seg.textFrom !== undefined ? [p + share * seg.textFrom, p1] : undefined,
         x0: start.x,
         x1: start.x + seg.length,
         restX,
@@ -276,6 +289,7 @@ export function layout(roles: number, segments: Segment[] = SEGMENTS) {
       });
     } else if (seg.kind === 'transit') {
       knots.push({ p: p1, d: to(start.x + seg.length, 0) });
+      transits.push({ id: seg.id, x0: start.x, x1: start.x + seg.length, p0: p, p1 });
     } else if (seg.kind === 'stairs') {
       const g = stairsGeometry(roles, start.x);
       geometry = g;
@@ -332,7 +346,19 @@ export function layout(roles: number, segments: Segment[] = SEGMENTS) {
     }
     p = p1;
   }
-  return { knots, chapters, points, stairs, worldEndX: here().x, pathLength: here().d };
+  // The street ends where the pier begins (Chapter V); beyond it is the sea.
+  const contact = chapters.find((c) => c.id === 'contact');
+  const groundEndX = contact ? contact.x0 + PIER.shore : here().x;
+  return {
+    knots,
+    chapters,
+    points,
+    stairs,
+    transits,
+    groundEndX,
+    worldEndX: here().x,
+    pathLength: here().d,
+  };
 }
 
 /** Piecewise-linear map from scroll progress to distance along the walk path. */
@@ -410,4 +436,38 @@ export const BENCH = {
   leafFallS: 7,
   /** Share of the walk-in spent drawing the scene, and when shadows settle. */
   drawEach: 0.28,
+} as const;
+
+/** Chapter IV: the market stall. Positions in stall.svg units (= world units). */
+export const STALL = {
+  /** The Walker stands behind the counter here. */
+  walkerX: 730,
+  /** At the stall the camera keeps him further right, so the frames have the left of the page. */
+  anchorX: 0.6,
+  /** Frame width in world units; up to 3 frames per string at these fractions along it. */
+  frameW: 140,
+  perString: 3,
+  along: [0.17, 0.39, 0.61],
+  /** Chalkboard (the filter) and the back-room link, in stall.svg units. */
+  chalk: { x: -90, y: -112 },
+  backRoom: { x: 300, y: -48 },
+  dropS: 1.2,
+  dropStagger: 0.22,
+  swayDeg: 1.5,
+  /** The scene is a little darker: paper tint 4% deeper. */
+  dusk: 0.04,
+} as const;
+
+/** Chapter V: the pier. Positions in pier.svg units (= world units). */
+export const PIER = {
+  /** The pier starts this far into the chapter (the street ends here). */
+  shore: 200,
+  /** He sits at the end of the pier. */
+  walkerX: 658,
+  anchorX: 0.3,
+  lightEveryS: 4,
+  waterDrift: 18,
+  plane: { delayS: 0.6, foldS: 0.6, flyS: 2.6 },
+  /** Paper plane outline, one line, nose toward +x (world units). */
+  planeD: 'M-12 9 L14 0 L-12 -8 L-6 0 L-12 9 M-6 0 L14 0',
 } as const;

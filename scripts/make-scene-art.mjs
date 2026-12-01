@@ -279,3 +279,179 @@ function svgFile({ comment, viewBox, shadow, fill, line, hatch, extra = '' }) {
     shadow: path('M-14 0.5 L14 0.5 L42 5 L-2 5.5 Z'),
   });
 }
+
+/* ---------- Chapter IV: the market stall at dusk ---------- */
+// Origin = left post on the ground. The Walker stands behind the counter at x = 730.
+// Frames are HTML, clipped onto the two strings by code (anim-string-1, anim-string-2).
+{
+  const line = [];
+  const hatch = [];
+  const fill = [];
+  // chalkboard sign out front (the filter): legs from the ground, then the board's frame
+  line.push(path('M-150 0.5 L-138 -158 M-30 0.5 L-42 -158 M-138 -150 L-42 -150'));
+  line.push(path('M-146 -60 L-34 -60.5 L-36 -162 L-144 -161.5 Z'));
+  fill.push(path('M-140 -66 L-40 -66.5 L-41.5 -156 L-138.5 -155.5 Z'));
+  // posts out of the ground
+  line.push(path('M2 0.5 L3 -575 M13 0.5 L13.5 -575'));
+  line.push(path('M807 0.5 L806.5 -575 M818 0.5 L817 -575'));
+  // counter: front, top board with depth, planks
+  line.push(path('M20 0.5 L20.5 -92 L800 -92.5 L799.5 0'));
+  line.push(path('M12 -92 L808 -92.5 L820 -101 L24 -100.5 Z'));
+  line.push(
+    path(
+      'M120 -88 L120.5 -4 M240 -88 L239.5 -4 M360 -88 L360.5 -4 M480 -88 L480 -4 M600 -88 L600.5 -4 M720 -88 L719.5 -4',
+    ),
+  );
+  hatch.push(
+    path('M40 -86 L48 -78 M48 -86 L56 -78 M56 -86 L64 -78 M64 -86 L72 -78 M72 -86 L80 -78'),
+  );
+  // beam
+  line.push(path('M-4 -560 L824 -561 M-4 -575 L824 -575.5'));
+  // awning: top edge, scalloped bottom, stripes as hatching on every other panel
+  let scallop = 'M-10 -585';
+  for (let x = -10; x < 830; x += 60) scallop += ` Q${x + 30} -566 ${x + 60} -585`;
+  line.push(path(`M-10 -585 L-4 -650 L824 -650.5 L830 -585`));
+  line.push(path(scallop));
+  for (let x = -4; x < 820; x += 120) {
+    let d = '';
+    for (let k = 0; k < 6; k++) {
+      const x0 = x + 6 + k * 9;
+      d += `M${x0} -586 L${x0 + 30} -646 `;
+    }
+    hatch.push(path(d.trim()));
+  }
+  // strings for the frames (sagging), post to post
+  line.push('<path id="anim-string-1" d="M13 -522 Q410 -494 807 -522"/>');
+  line.push('<path id="anim-string-2" d="M13 -318 Q410 -290 807 -318"/>');
+  // hanging lantern over the Walker: cord, cap, glass; the flame is lit by code
+  line.push(path('M730 -560 L730.5 -510'));
+  line.push(
+    path('M716 -504 L744 -504.5 L742 -470 L718 -469.5 Z M720 -469.5 L722 -464 L738 -464 L740 -470'),
+  );
+  fill.push(path('M712 -503.5 L748 -504 L730 -517 Z'));
+  line.push(
+    '<path id="anim-flame" d="M730 -476 C724 -482 727 -489 730 -496 C733 -489 736 -482 730 -476 Z"/>',
+  );
+  const shadow = [
+    path('M2 0.5 L820 0.5 L1010 9 L180 10 Z'),
+    path('M-150 0.5 L-30 0.5 L60 6 L-80 6.5 Z'),
+  ].join('');
+  writeFileSync(
+    'src/art/scenes/stall.svg',
+    svgFile({
+      comment:
+        'Chapter IV market stall. Walker behind the counter at x=730; frames hang on anim-string-1/2',
+      viewBox: '-170 -670 1010 690',
+      shadow,
+      fill: fill.join('\n    '),
+      line: line.join('\n    '),
+      hatch: hatch.join(''),
+    }),
+  );
+  console.log('wrote src/art/scenes/stall.svg');
+}
+
+/* ---------- Chapter V: the pier ---------- */
+// Origin = where the street meets the pier (deck top, y = 0). The Walker sits at x = 658.
+{
+  const line = [];
+  const hatch = [];
+  // pilings rise out of the water, then the deck
+  for (const x of [110, 290, 470, 650])
+    line.push(path(`M${x} 72 L${x + 0.5} 10 M${x + 12} 72 L${x + 12} 10`));
+  line.push(path('M0 0 L720 0.5 L720 10 L0 10.5'));
+  let joints = '';
+  for (let x = 24; x < 720; x += 24) joints += `M${x} 0.5 L${x + 0.5} 10 `;
+  hatch.push(path(joints.trim()));
+  hatch.push(path('M30 10 L36 4 M60 10 L66 4 M210 10 L216 4 M390 10 L396 4 M570 10 L576 4'));
+  const fill = [
+    path('M954 -143 L980 -143 L967 -156 Z'),
+    '<path id="anim-light" d="M959.5 -141 L974.5 -141 L974.5 -130 L959.5 -130 Z"/>',
+  ];
+  // water: long broken strokes, each drifts slowly
+  const water = (id, y, x0, x1, seed) => {
+    let d = '';
+    let x = x0;
+    let k = seed;
+    while (x < x1) {
+      const len = 60 + ((k * 37) % 90);
+      d += `M${x} ${y} L${Math.min(x1, x + len)} ${y + ((k % 3) - 1) * 0.6} `;
+      x += len + 18 + ((k * 13) % 40);
+      k++;
+    }
+    return `<path id="anim-water-${id}" d="${d.trim()}"/>`;
+  };
+  line.push(water(1, -24, -100, 1300, 1));
+  line.push(water(2, 30, -60, 1400, 4));
+  line.push(water(3, 54, -140, 1350, 7));
+  line.push(water(4, 82, -80, 1450, 2));
+  // lighthouse far on the horizon (appears last)
+  line.push(
+    path('M954 -26 L960 -128 L974 -128 L980 -26 Z M958.5 -96 L975.5 -96 M957 -62 L977 -62'),
+  );
+  line.push(path('M957 -128 L977 -128 L977 -143 L957 -143 Z'));
+  const shadow = path('M0 10.5 L720 10.5 L820 16 L80 16.5 Z');
+  writeFileSync(
+    'src/art/scenes/pier.svg',
+    svgFile({
+      comment: 'Chapter V pier, lighthouse and water. The Walker sits at x=658; deck top is y=0',
+      viewBox: '-150 -170 1620 270',
+      shadow,
+      fill: fill.join(''),
+      line: line.join('\n    '),
+      hatch: hatch.join(''),
+    }),
+  );
+  console.log('wrote src/art/scenes/pier.svg');
+}
+
+/* ---------- transits ---------- */
+{
+  writeFileSync(
+    'src/art/scenes/transit-puddle.svg',
+    svgFile({
+      comment: 'puddle on the street; code adds the Walker reflection clipped to anim-puddle',
+      viewBox: '-90 -20 180 40',
+      shadow: '',
+      fill: '',
+      line: [
+        '<path id="anim-puddle" d="M-82 2 C-66 -1 -24 -1.5 10 -1 C44 -0.5 76 0 82 3 C72 19 24 23 -12 22 C-48 21 -76 17 -82 2 Z"/>',
+        path('M-44 9 L-26 9 M8 13 L32 13'),
+      ].join(''),
+      hatch: '',
+    }),
+  );
+  const bird = (id, x) => `
+    <g id="anim-bird-${id}" transform="translate(${x} 0)">
+      <path data-pose="sit" d="M-8 -2 C-8 -9 0 -12 6 -9 L10 -10 L8 -7 C9 -3 5 0 -2 0 L-12 -1 Z M-1 0 L-1 0.5"/>
+      <path data-pose="up" d="M-12 -2 C-6 -14 -2 -12 0 -3 C2 -12 8 -16 12 -6 M-2 -3 L4 -3"/>
+      <path data-pose="down" d="M-12 -8 C-6 2 -2 0 0 -4 C2 0 8 2 12 -8 M-2 -4 L4 -4"/>
+    </g>`;
+  writeFileSync(
+    'src/art/scenes/transit-birds.svg',
+    svgFile({
+      comment: 'two birds on the street; code flies them off as the Walker passes',
+      viewBox: '-40 -30 80 40',
+      shadow: '',
+      fill: '',
+      line: bird(1, -18) + bird(2, 16),
+      hatch: '',
+    }),
+  );
+  writeFileSync(
+    'src/art/scenes/transit-boat.svg',
+    svgFile({
+      comment: 'a paper boat in the gutter',
+      viewBox: '-80 -30 160 50',
+      shadow: '',
+      fill: '',
+      line: [
+        path('M-70 0.5 L-62 12 L62 12.5 L70 0'),
+        path('M-40 10 L-20 10 M10 10.5 L36 10.5'),
+        '<g id="anim-boat"><path d="M-14 6 L14 6 L9 11 L-9 11 Z M-8 6 L0 -8 L6 6 M0 -8 L0 6"/></g>',
+      ].join(''),
+      hatch: '',
+    }),
+  );
+  console.log('wrote transit art');
+}

@@ -22,6 +22,7 @@ import type { StepInfo } from './walker';
 import { findWorld, groundDrawer } from './world';
 import type { Chapter } from './chapters/types';
 import { hello } from './chapters/hello';
+import { mountTransits, resetTransits, updateTransits } from './chapters/transits';
 import { about } from './chapters/about';
 
 gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, MorphSVGPlugin);
@@ -44,7 +45,7 @@ function boot() {
   if (!walkEl) return;
 
   const refs = findWorld();
-  const { knots, chapters, stairs } = layout(site.experience.length);
+  const { knots, chapters, stairs, transits } = layout(site.experience.length);
   const walkLen = refs.walkPath.getTotalLength();
   const frameEl = refs.svg.parentElement!;
 
@@ -111,6 +112,7 @@ function boot() {
   };
   add(hello);
   add(about);
+  mountTransits(refs.scenes, refs.svg.querySelector('defs')!, transits);
   const loadNear = (camX: number, p: number) => {
     for (const c of chapters) {
       const load = LAZY[c.id];
@@ -252,7 +254,13 @@ function boot() {
         x: pt.x,
         y: pt.y,
         // On the stairs: 60% from the top, and room on the side of the card he faces.
-        anchorX: step.onStairs ? (w.facing > 0 ? 0.4 : 0.6) : CAMERA.anchorX,
+        anchorX: step.onStairs
+          ? w.facing > 0
+            ? 0.4
+            : 0.6
+          : CAMERA.anchorX +
+            ((ctx.cameraAnchor?.x ?? CAMERA.anchorX) - CAMERA.anchorX) *
+              (ctx.cameraAnchor?.mix ?? 0),
         anchorY: step.onStairs ? CAMERA.anchorYStairs : CAMERA.anchorY,
         focus: ctx.cameraFocus,
       },
@@ -260,7 +268,8 @@ function boot() {
     );
     updatePointer();
     thread.update(w.pinX, w.pinY, w.vx, w.facing, dt);
-    ground.to(pt.x, ctx.groundReveal);
+    if (!rewinding) ground.to(pt.x, ctx.groundReveal);
+    updateTransits(pt.x, now);
 
     const v = camera.view();
     const z = camera.zoom;
@@ -275,6 +284,45 @@ function boot() {
     chrome.update(p);
     trySnap(now);
   });
+
+  // "walk again": the line undraws back to Chapter I in 1.6 s while the page scrolls to the top;
+  // every scene is then undrawn so the walk draws itself again.
+  let rewinding = false;
+  ctx.rewind = () => {
+    if (rewinding) return;
+    rewinding = true;
+    const from = { len: ground.drawn };
+    const dur = ctx.reducedMotion ? 0 : SCROLL.stopJumpS;
+    gsap.to(from, {
+      len: 0,
+      duration: dur,
+      ease: 'power2.inOut',
+      onUpdate: () => ground.setDrawn(from.len),
+    });
+    lenis.scrollTo(0, {
+      duration: dur,
+      easing: powerInOut,
+      immediate: ctx.reducedMotion,
+      force: true,
+      onComplete: () => {
+        loaded.forEach((ch) => ch.reset?.());
+        resetTransits();
+        ground.reset();
+        rewinding = false;
+      },
+    });
+  };
+
+  // Opened as /#stall (the project pages' "back to the stall" when there is no history): start there.
+  if (location.hash === '#stall') {
+    const r = chapters.find((c) => c.id === 'projects');
+    if (r) {
+      requestAnimationFrame(() =>
+        lenis.scrollTo(scrollFor(r.rest), { immediate: true, force: true }),
+      );
+      ctx.onFirstScroll.forEach((fn) => fn());
+    }
+  }
 
   if (import.meta.env.DEV) {
     Object.assign(window, { __walk: { lenis, st, state, chapters, stairs, goTo, loaded, ctx } });

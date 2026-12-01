@@ -96,6 +96,11 @@ export function drawGroup(root: Element, opts: DrawOptions = {}) {
   apply(0);
   return {
     apply,
+    /** Undraw everything (only for "walk again"). */
+    reset() {
+      drawn = -1;
+      apply(0);
+    },
     get drawn() {
       return drawn;
     },

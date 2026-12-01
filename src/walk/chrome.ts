@@ -87,7 +87,8 @@ export function createChrome(chapters: ChapterRange[], goTo: (p: number) => void
         el.classList.toggle('is-hidden', o === 0);
         if (c.id === 'hello' && hint && introDone()) hint.style.opacity = o.toFixed(3);
         // Arriving at a rest: the text appears line by line (Chapter I's first reveal is the intro's).
-        if (was === 0 && o > 0 && !(c.id === 'hello' && !introDone())) reveal(el);
+        const custom = el.hasAttribute('data-custom-reveal');
+        if (was === 0 && o > 0 && !custom && !(c.id === 'hello' && !introDone())) reveal(el);
       }
     },
   };

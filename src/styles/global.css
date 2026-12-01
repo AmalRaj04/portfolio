@@ -138,3 +138,18 @@ ol {
   stroke-linejoin: round;
   vector-effect: var(--ve);
 }
+
+/* Cross-document view transitions: a project frame on the stall morphs into the project page's
+   cover and back (shared element names: project-<slug>). Browsers without support just navigate. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(*) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

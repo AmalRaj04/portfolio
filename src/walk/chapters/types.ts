@@ -12,4 +12,6 @@ export interface Chapter {
   idle: { start(): void; stop(): void };
   /** Snap target on the master timeline. */
   restLabel: string;
+  /** Addition to the spec's contract: back to the undrawn state for "walk again". */
+  reset?(): void;
 }

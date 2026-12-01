@@ -31,6 +31,10 @@ export interface WalkContext {
   goTo(p: number): void;
   /** Lets a chapter pull the camera toward a point with a zoom (the staircase overview). */
   cameraFocus: { x: number; y: number; zoom: number; mix: number } | null;
+  /** Lets a chapter move the Walker's horizontal anchor (e.g. further right at the stall). */
+  cameraAnchor: { x: number; mix: number } | null;
+  /** "Walk again": undraw the line back to Chapter I and scroll to the top. */
+  rewind(): void;
   /** Requests a jump to the end of the intro (e.g. when scrolling starts early). */
   onFirstScroll: (() => void)[];
 }
@@ -40,6 +44,7 @@ export const ctx = {
   pin: { x: 0, y: 0 },
   groundReveal: 1,
   cameraFocus: null,
+  cameraAnchor: null,
   scrolled: false,
   onFirstScroll: [],
 } as unknown as WalkContext;
