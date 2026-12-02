@@ -212,6 +212,7 @@ export const site: SiteContent = {
     takeWalk: 'take the walk instead →',
     stops: ['hello', 'bench', 'stairs', 'stall', 'pier'],
     backToStall: '← back to the stall',
+    backToProjects: '← back to the projects',
     backRoom: 'more in the back room →',
     backRoomTitle: 'The back *room*.', // TODO
     projectLabel: 'Project',

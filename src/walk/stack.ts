@@ -2,8 +2,8 @@
 // Each chapter renders as its finished drawing above its text, in normal page flow. The drawings
 // are the real scenes: chapters mount as usual, are set to their rest point, then each scene is
 // cloned (with the Walker in that chapter's pose) into a figure above the chapter's text.
-// On phones with motion on, the figures draw in as they arrive and the Walker walks down the page
-// along a gently winding line as you scroll.
+// On phones with motion on, the figures draw in as they arrive and a gently winding line draws
+// itself down the page as you scroll (the Walker appears only in the figures, standing still).
 
 import { gsap } from 'gsap';
 import { site } from '../content/site';
@@ -222,17 +222,17 @@ export async function bootStack() {
     io.observe(f);
   });
 
-  // …and the Walker walks down the page along a winding line (set up once the page is idle and
-  // the fonts have settled the layout).
+  // …and a winding line draws itself down the page (set up once the page is idle and the fonts
+  // have settled the layout).
   const idle = (fn: () => void) =>
     'requestIdleCallback' in window
       ? requestIdleCallback(fn, { timeout: 1200 })
       : setTimeout(fn, 300);
-  (document.fonts?.ready ?? Promise.resolve()).then(() => idle(() => mobileWalk(refs.walker)));
+  (document.fonts?.ready ?? Promise.resolve()).then(() => idle(() => mobileWalk()));
 }
 
-/** The vertical walk: an S-curve down the page; scroll walks the Walker along it. */
-function mobileWalk(frameSource: SVGGElement) {
+/** The vertical walk: an S-curve down the page that draws itself as you scroll. */
+function mobileWalk() {
   const host = document.querySelector<HTMLElement>('.walk');
   if (!host) return;
   const svg = document.createElementNS(SVGNS, 'svg') as SVGSVGElement;
@@ -242,23 +242,8 @@ function mobileWalk(frameSource: SVGGElement) {
   line.setAttribute('data-part', 'line');
   const path = document.createElementNS(SVGNS, 'path');
   line.appendChild(path);
-  const ropeG = document.createElementNS(SVGNS, 'g');
-  ropeG.setAttribute('data-anim', 'thread-mobile');
-  const walkerG = document.createElementNS(SVGNS, 'g');
-  walkerG.setAttribute('class', 'mobile-walker');
-  frameSource
-    .querySelectorAll<SVGGElement>('[data-frame^="walk"], [data-frame="idle"]')
-    .forEach((f) => {
-      walkerG.appendChild(f.cloneNode(true));
-    });
-  svg.append(line, walkerG, ropeG);
+  svg.append(line);
   host.prepend(svg);
-
-  const SCALE = 0.26;
-  const w = createWalker(walkerG);
-  w.setScale(SCALE);
-  const rope = createThread(ropeG);
-  rope.setSize(SCALE / WALKER.scale);
 
   let samples: { y: number; len: number }[] = [];
   let total = 1;
@@ -328,11 +313,7 @@ function mobileWalk(frameSource: SVGGElement) {
     last = now;
     const goal = lenAtY(scrollY + innerHeight * 0.62);
     cur += (goal - cur) * (1 - Math.exp(-dt / 220));
-    const pt = path.getPointAtLength(cur);
-    // Frames advance by distance as on the desktop walk (stride scaled to his size).
-    const r = w.update(cur * (WALKER.scale / SCALE), pt.x, pt.y, now);
-    rope.update(r.pinX, r.pinY, r.vx * (WALKER.scale / SCALE) * 0.5, r.facing, dt);
-    // The line draws itself just ahead of him.
+    // The line draws itself a little ahead of the reading position.
     drawn = Math.max(drawn, cur + STAIRS.landing);
     path.style.strokeDashoffset = `${Math.max(0, total - drawn)}`;
   });

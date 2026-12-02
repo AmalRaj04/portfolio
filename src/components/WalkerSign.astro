@@ -1,12 +1,19 @@
 ---
 // The small Walker in the corner of project pages, holding a sign that is a real link.
+// By default it leads back to the walk. When you came from the editorial view (/plain, marked by
+// ?from=plain on its links, or by the page you came from), it leads back to that page's projects
+// room instead, and the marker is passed on to the other project links on the page.
 import WalkerStill from './WalkerStill.astro';
+
+import { site } from '../content/site';
 
 interface Props {
   href: string;
   label: string;
 }
 const { href, label } = Astro.props;
+const plainHref = '/plain#projects';
+const plainLabel = site.ui.backToProjects;
 ---
 
 <div class="walker-sign">
@@ -21,10 +28,45 @@ const { href, label } = Astro.props;
       <path d="M8 41.5 L190 40.5 M188 42.5 L189 4 M191 5 L10 5.5 M12 3.5 L11 43.5"></path>
     </g>
   </svg>
-  <a class="mono sign-link" href={href}>
+  <a class="mono sign-link" href={href} data-plain-href={plainHref} data-plain-label={plainLabel}>
     {label}
   </a>
 </div>
+
+<script is:inline>
+  (function () {
+    const link = document.querySelector('.sign-link');
+    if (!link) return;
+    const ref = document.referrer ? new URL(document.referrer) : null;
+    const sameSite = ref && ref.origin === location.origin;
+    const fromPlain =
+      new URLSearchParams(location.search).get('from') === 'plain' ||
+      (sameSite && ref.pathname === '/plain');
+    if (fromPlain) {
+      link.setAttribute('href', link.dataset.plainHref);
+      link.textContent = link.dataset.plainLabel;
+      // Keep the way back through the back room and its project pages (the sign comes first in
+      // the page, so wait for the links after it).
+      const tag = () =>
+        document.querySelectorAll('a[href^="/work"]').forEach((a) => {
+          if (a === link) return;
+          const u = new URL(a.getAttribute('href'), location.origin);
+          u.searchParams.set('from', 'plain');
+          a.setAttribute('href', u.pathname + u.search + u.hash);
+        });
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tag);
+      else tag();
+    }
+    // Straight back to the same spot when the page we came from is where the sign leads.
+    link.addEventListener('click', (e) => {
+      const target = new URL(link.getAttribute('href'), location.origin).pathname;
+      if (sameSite && ref.pathname === target && history.length > 1) {
+        e.preventDefault();
+        history.back();
+      }
+    });
+  })();
+</script>
 
 <style>
   .walker-sign {

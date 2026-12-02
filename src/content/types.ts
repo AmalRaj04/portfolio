@@ -108,6 +108,8 @@ export interface SiteContent {
     takeWalk: string;
     stops: [string, string, string, string, string];
     backToStall: string;
+    /** The same sign when you came from the editorial view (/plain). */
+    backToProjects: string;
     backRoom: string;
     backRoomTitle: string;
     projectLabel: string;

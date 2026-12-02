@@ -21,7 +21,8 @@ const { ui } = site;
 <Base title={`${p.title} · ${site.name}`} description={p.summary}>
   <div class="page">
     <!-- Back to the stall: history.back() when we came from the walk (same spot, the frame flies
-         back to its peg); otherwise the link opens the walk at the stall. -->
+         back to its peg); otherwise the link opens the walk at the stall. From the editorial view
+         it leads back to that page's projects room instead (WalkerSign). -->
     <WalkerSign href="/#stall" label={ui.backToStall} />
 
     <main id="main">
@@ -81,16 +82,6 @@ const { ui } = site;
     </footer>
   </div>
 </Base>
-
-<script is:inline>
-  document.querySelector('.sign-link')?.addEventListener('click', (e) => {
-    const ref = document.referrer ? new URL(document.referrer) : null;
-    if (ref && ref.origin === location.origin && ref.pathname === '/' && history.length > 1) {
-      e.preventDefault();
-      history.back();
-    }
-  });
-</script>
 
 <style>
   .page {

@@ -165,9 +165,6 @@ const mailto = `mailto:${contact.email}`;
           <WalkerFigure pose="portrait" height={420} eager />
         )}
       </div>
-      <svg class="plane-mark" viewBox="0 0 60 30" aria-hidden="true">
-        <path d="M2 14 L58 2 L14 26 L20 16 Z M20 16 L58 2"></path>
-      </svg>
     </section>
 
     <!-- II. About -->
@@ -322,7 +319,7 @@ const mailto = `mailto:${contact.email}`;
         <ul class="frames">
           {hung.map((p, i) => (
             <li class="frame rise" style={`--i:${i + 3}`}>
-              <a class="frame-link" href={`/work/${p.slug}`}>
+              <a class="frame-link" href={`/work/${p.slug}?from=plain`}>
                 <span class="frame-pic">
                   <Picture
                     src={projectImage(p.image)}
@@ -352,7 +349,7 @@ const mailto = `mailto:${contact.email}`;
           ))}
         </ul>
         <p class="mono back-room rise" style="--i:8">
-          <a href="/work">{ui.backRoom}</a>
+          <a href="/work?from=plain">{ui.backRoom}</a>
         </p>
       </div>
       <div class="figure figure-projects">
@@ -377,7 +374,7 @@ const mailto = `mailto:${contact.email}`;
         <path
           class="ln ln-thread"
 
-          d="M66 56 C74 40 70 30 80 26 C88 22 92 30 86 34 C80 38 78 26 88 16 C92 12 96 10 100 8"
+          d="M66 56 C74 40 70 30 80 26 C88 22 92 30 86 34 C80 38 78 26 86 18"
         ></path>
       </svg>
       <svg class="diag" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -1034,11 +1031,15 @@ const mailto = `mailto:${contact.email}`;
     gap: 0.4rem 1.6rem;
     font-size: 0.8rem;
   }
+  /* The plane at the tip of the dotted flight path (it ends at 86% / 18% of the room), its tail on
+     the line and its nose along the path's last stretch. */
   .plane-mark-contact {
-    right: 7%;
-    top: 7%;
+    left: 86%;
+    top: 18%;
+    right: auto;
     width: 72px;
-    transform: rotate(-8deg);
+    transform-origin: 2.4px 16.8px;
+    transform: translate(-2.4px, -16.8px) rotate(-14deg);
   }
   .figure-contact {
     left: calc(62% - 46px);
