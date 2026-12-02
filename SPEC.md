@@ -320,15 +320,57 @@ Every chapter rest point must look like a composed page: drawing on one side, te
 | < 768 px | **Vertical walk.** The path winds down the screen in gentle S-curves; scrolling down walks the Walker down. Scenes stack, text sits below each scene at full width with 24 px margins. The staircase climbs up as normal (the camera moves up), then the path continues down. |
 | Touch devices | No cursor trail; hovers become taps (first tap = hover state, second = open). |
 
-### Plain view (`/plain`)
+### The editorial view (`/plain`)
 
-A fast, static, beautiful page for busy readers, with the same content and type system and no walk:
+The `skip the walk →` page. It is two things at once: an editorial, magazine-like portrait of the owner for people who prefer to read, and the site's accessible, no-motion fallback. Same content (`site.ts`), same fonts and palette, no walk.
 
-- Header: name, one line, links.
-- Sections in order: About, Experience (a clean timeline list), Skills (grouped lists), Projects (a 2-column grid of cards with images in full colour), Contact.
-- One small still drawing of the Walker at the top, scarf included.
-- Link back: `take the walk instead →`.
-- This page is also what search engines and link previews see first (meta tags point here for the description).
+**The idea.** Each part of the story is a *room*: a framed spread on warm paper, cut into a wall and a floor by a few bold ink lines in one-point perspective, with the content set on those planes like a magazine layout, and a small figure of the owner inhabiting the room (leaning on a wall, sitting on an edge, climbing). Calm, generous white space; no busy effects. References: framed editorial spreads with perspective planes and small human figures (Gazzetta, Isomania); taken as a mood, not copied.
+
+**Rules.**
+
+- **Vertical scroll only.** Rooms stack top to bottom; native scrolling, no Lenis, no scroll-jacking, no pinning.
+- **Palette: ink, paper and the red thread only.** Planes are paper, `--paper-deep`, or solid ink (with paper-coloured text on them). Red is reserved for small accents: the masthead disc, one round badge per room, link underlines, and the thread itself. No new colours.
+- **Figures: mostly the line-art Walker, once a real photo.** Rooms use the existing traced Walker frames (`idle`, `sit-read`, `climb-*`, `apron`, `sit-pier`), shown still. The intro room uses one black-and-white cut-out photo of the owner (transparent PNG, converted to ink-on-paper duotone at build), as the collage figure.
+- **Works with no JavaScript.** Everything is real HTML and CSS; the layout and every word render without scripts. Motion is a thin layer added only when JS runs and reduced motion is off.
+
+**The frame.** Each room sits inside a 1.5 px ink border inset 24 px from the viewport (12 px on phones), rooms separated by 48 px of paper. A room is at least 100svh tall on desktop and grows with its content; on phones it is as tall as its content.
+
+**Perspective lines.** Drawn as one inline SVG per room (`aria-hidden`), 2 px ink, from a vanishing point set per room. Planes are SVG polygons behind the HTML, so text is never inside the SVG. On phones each room keeps a single diagonal.
+
+**Typography (on this page).**
+
+| Role | Font | Size (desktop) | Notes |
+| --- | --- | --- | --- |
+| Masthead | Instrument Serif caps | 18 px, letter-spacing 0.06em | "AMAL RAJ" over a red disc, top left of the first room |
+| Headline | Instrument Serif caps | 56 to 96 px, line-height 0.95 | One per room, short (2 to 5 words); a 2 px ink rule under it, 56 px wide |
+| Quote | Newsreader italic | 17 px | One short quoted line under the headline |
+| Body | Newsreader | 16 px / 1.6, justified with hyphenation | In one or two columns of 30 to 38 characters per line; the first paragraph of a room has a 3-line drop cap in Instrument Serif |
+| Details | JetBrains Mono | 11 px | Dates, tags, `see more`, the room index |
+
+**Navigation details.** Top right of the first room: a small round dial (ink circle with a hand) that opens a list of room links (`hello · about · experience · projects · contact`); without JS it is a plain anchor list. Links read `see more` with a circled arrow. Bottom of the last room: `take the walk instead →`.
+
+**The rooms.**
+
+1. **Hello.** Masthead top left. Headline "HI, I'M AMAL RAJ" (from `site.name`), the tagline as the quoted line, two or three sentences of introduction, and `take the walk →`. The floor line runs out from the bottom-left corner; the owner's cut-out photo leans against the wall on it. A small red paper plane, drawn as a line, sits in the margin.
+2. **About.** One large wall plane in solid ink with paper-coloured text: the about paragraphs in two columns with a drop cap, the "currently" line in mono, a short pull quote set large in the margin. The line-art Walker sits on the floor edge reading (`sit-read`).
+3. **Experience.** A rising staircase of boxes drawn in perspective, one box per role in `experience`, oldest at the bottom: each box face carries the role, organisation and dates, and its two lines in small type; faces alternate paper and ink. The Walker climbs between two boxes (`climb-*`). Skills sit in a narrow mono index column beside the stairs, grouped as in `site.ts`. Adding a role adds a box.
+4. **Projects.** A corridor: two walls meeting at a corner, with the featured projects hung as framed panels (duotone image, title in caps, one line, tags in mono, `see more` to `/work/<slug>`), two per row on desktop. Hover: the panel lifts 4 px and its image goes to full colour (as on the stall). The Walker stands at the counter in the apron (`apron`) at the corridor's end.
+5. **Contact.** A small last room: headline "WRITE TO ME.", the email set large with a red underline, the social links in mono, and the red paper plane as a line drawing heading out of the frame. The Walker sits on the floor's edge, legs over it (`sit-pier`). Footer: `take the walk instead →`, © line.
+
+**Motion (when JS is on and motion is allowed).** One small module (under 3 KB) with an IntersectionObserver; each room plays once when 25% of it is in view:
+
+1. Its perspective lines draw in from the vanishing point outward (700 ms, ease-out).
+2. Its planes settle into place: a 16 px slide along their line plus a fade (600 ms, ease-out, 80 ms apart).
+3. Its text rises line by line (12 px, 500 ms, 60 ms apart).
+4. The figure appears last (fade 400 ms).
+
+Hover and focus: links' red underline draws left to right (250 ms); the circled arrow nudges 3 px. Nothing loops, nothing follows the cursor. With reduced motion or no JS, everything is simply there.
+
+**Responsive.** Under 768 px: one column; each room keeps its frame, headline, a single diagonal and its figure (smaller, beside the headline); the experience boxes become a column of stacked cards each offset a little to the right, joined by one diagonal; the projects become a single column of panels.
+
+**Content.** Everything comes from `site.ts`. New fields (all optional, sample values marked `// TODO`): `editorial.intro` (2 to 3 sentences), `editorial.aboutQuote` (the pull quote), `editorial.headlines` (one short caps headline per room), and `editorial.photo` (the cut-out photo's file name in `src/assets/images/`).
+
+**Still a fallback.** This page is also what search engines and link previews see first (meta tags point here for the description), it must score 100 on accessibility, and it must meet the same performance budgets as before. Reading order is the DOM order: headline, quote, body, details, then the figure (decorative, `alt=""`) and the room's SVG (`aria-hidden`).
 
 ## Tech stack and architecture
 
@@ -497,7 +539,7 @@ The walk is decoration on top of a fully readable page: everything must work wit
 
 ## Build milestones
 
-Build in seven milestones, each ending in something viewable in the browser. Do not start a milestone until the previous one meets its criteria.
+Build in eight milestones (the eighth was added after launch), each ending in something viewable in the browser. Do not start a milestone until the previous one meets its criteria.
 
 | # | Milestone | Done when |
 | --- | --- | --- |
@@ -508,6 +550,7 @@ Build in seven milestones, each ending in something viewable in the browser. Do 
 | 5 | **Chapter III.** Vertical staircase, landings from `experience`, landing objects, the vine with skills grown by `since`, hover notes, top overview beat. | Adding an experience entry in `site.ts` adds a landing and extends the vine with no code change. |
 | 6 | **Chapters IV and V.** Stall with hanging frames, filter sign, duotone hover, shared-element transition to project pages and back; pier, plane morph, copy email, walk-again rewind. Transits. | Clicking a frame opens its page and Back returns to the same spot; the plane underlines the email; rewind returns to Chapter I. |
 | 7 | **Responsive, reduced motion, polish.** Vertical walk under 768 px, reduced-motion layout, keyboard flow, performance pass against budgets, meta tags and OG image. | All budgets in Accessibility and performance are met on `/` and `/plain`; the site works with motion off. |
+| 8 | **The editorial view.** Rebuild `/plain` as framed perspective rooms (Hello, About, Experience, Projects, Contact) per The editorial view: frame, perspective SVGs, typography, line-art Walker figures, the owner's cut-out photo in Hello, the reveal module, phone layout, the `editorial` content fields. | `/plain` reads as an editorial magazine spread on desktop and phone; works fully with JS off and with reduced motion; adding a role adds a box; Lighthouse 100 accessibility and budgets met. |
 
 After milestone 7, the owner swaps in hand-drawn art per the asset pipeline; no code changes should be needed.
 

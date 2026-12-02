@@ -186,6 +186,27 @@ export const site: SiteContent = {
     closing: 'I usually reply within a day.', // TODO
   },
 
+  editorial: {
+    intro:
+      'I build web interfaces that try to get out of the way, and the systems that keep them fast. This is the short version of the walk: who I am, where I have worked, and what I have made.', // TODO
+    aboutQuote: 'Small details, fast pages, and code the next person can read.', // TODO
+    headlines: {
+      hello: "Hi, I'm Amal Raj", // TODO
+      about: 'A quiet kind of work', // TODO
+      experience: 'One step at a time', // TODO
+      projects: 'Things I made', // TODO
+      contact: 'Write to me', // TODO
+    },
+    quotes: {
+      about: 'I like slow mornings, fast builds, and honest feedback.', // TODO
+      experience: 'Every role, a landing on the way up.', // TODO
+      projects: 'Hung on the wall, one frame at a time.', // TODO
+      contact: 'I usually reply within a day.', // TODO
+    },
+    // photo: 'amal-cutout.png', // TODO: add a transparent PNG to src/assets/images/ and uncomment
+    indexLabel: 'Rooms',
+  },
+
   ui: {
     skipWalk: 'skip the walk →',
     takeWalk: 'take the walk instead →',

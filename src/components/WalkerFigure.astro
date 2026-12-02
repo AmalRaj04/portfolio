@@ -1,0 +1,35 @@
+---
+// A still drawing of the Walker in one pose, as an image (/figures/<pose>.svg, built from the
+// traced frames with the red scarf). Decorative: the editorial view places one in each room.
+// The image's viewBox is larger than the 120 × 360 frame (room for the scarf tail and hanging
+// legs); negative margins keep the frame box where the layout expects it.
+import { FIGURE_BOX as B } from '../pages/figures/[pose].svg';
+
+interface Props {
+  /** Frame name: 'portrait', 'sit-read', 'climb-03', 'apron' or 'sit-pier'. */
+  pose: string;
+  /** Height of the 360-unit frame in CSS px. */
+  height?: number;
+  /** Load straight away (the first room) or when near the viewport. */
+  eager?: boolean;
+  class?: string;
+}
+const { pose, height = 220, eager = false, class: className = '' } = Astro.props;
+const k = height / 360;
+const w = Math.round(B.w * k);
+const h = Math.round(B.h * k);
+const ml = Math.round(B.x * k);
+const mt = Math.round(B.y * k);
+const mb = Math.round((360 - (B.y + B.h)) * k);
+---
+
+<img
+  class:list={['walker-figure', className]}
+  src={`/figures/${pose}.svg`}
+  alt=""
+  width={w}
+  height={h}
+  loading={eager ? 'eager' : 'lazy'}
+  decoding="async"
+  style={`margin:${mt}px 0 ${mb}px ${ml}px;max-width:none`}
+/>

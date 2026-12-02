@@ -79,6 +79,30 @@ export interface SiteContent {
     links: Link[];
     closing: string;
   };
+  /** The editorial view (/plain): framed rooms, one per part of the story. */
+  editorial: {
+    /** Two or three sentences under the Hello headline. */
+    intro: string;
+    /** A short line set large in the About room's margin. */
+    aboutQuote: string;
+    /** One short headline per room, set in caps. */
+    headlines: {
+      hello: string;
+      about: string;
+      experience: string;
+      projects: string;
+      contact: string;
+    };
+    /** One quoted line under each headline (the Hello room uses the tagline). */
+    quotes: { about: string; experience: string; projects: string; contact: string };
+    /**
+     * Optional: a cut-out photo of you (transparent PNG) in src/assets/images/, shown in the Hello
+     * room. Without it the room shows the line-art portrait.
+     */
+    photo?: string;
+    /** Label for the room index (the dial, top right). */
+    indexLabel: string;
+  };
   ui: {
     skipWalk: string;
     takeWalk: string;

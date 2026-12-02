@@ -1,373 +1,1017 @@
 ---
-// The plain view: same content and type system, no walk. Static, no JavaScript.
-import { Picture } from 'astro:assets';
+// The editorial view (SPEC.md › The editorial view): the story as five framed rooms on warm paper,
+// each cut into planes by a few perspective lines, with the content set on those planes and a
+// small figure of the owner in each room. Vertical scroll only. Everything renders without
+// JavaScript; a small script adds a one-time reveal per room when motion is allowed.
+import { Image, Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
-import WalkerStill from '../components/WalkerStill.astro';
+import WalkerFigure from '../components/WalkerFigure.astro';
 import { site } from '../content/site';
 import type { SkillGroup } from '../content/types';
-import { emphasize, greeting, formatRange, markAnchor, pad2 } from '../lib/text';
+import { formatRange, markAnchor, pad2 } from '../lib/text';
 import { projectImage } from '../lib/images';
 
-const { about, experience, skills, projects, contact, ui } = site;
-
-// Newest first, so the list reads like the staircase from the top.
-const roles = experience.map((e, i) => ({ ...e, i })).reverse();
+const { about, experience, skills, projects, contact, ui, editorial: ed } = site;
+const H = ed.headlines;
 
 const groups = (Object.keys(site.skillGroups) as SkillGroup[])
-  .map((g) => ({ key: g, label: site.skillGroups[g], items: skills.filter((s) => s.group === g) }))
+  .map((g) => ({ label: site.skillGroups[g], items: skills.filter((s) => s.group === g) }))
   .filter((g) => g.items.length > 0);
 
-// Featured first (they hang on the stall), then the rest, each by number.
-const cards = [...projects].sort((a, b) => Number(b.featured) - Number(a.featured) || a.no - b.no);
+// The corridor holds four frames; the rest live in the back room (/work).
+const hung = [...projects]
+  .sort((a, b) => Number(b.featured) - Number(a.featured) || a.no - b.no)
+  .slice(0, 4);
 
+// Experience: a rising staircase of boxes, oldest at the bottom left (positions per role).
+const N = experience.length;
+const CARD_W = 27; // % of the room's width
+const STEP_Y = 172; // px between boxes
+const BASE_Y = 56; // px above the floor for the first box
+const boxes = experience.map((r, i) => ({
+  ...r,
+  i,
+  left: 30 + (N > 1 ? (i * (96 - CARD_W - 30)) / (N - 1) : 0),
+  bottom: BASE_Y + i * STEP_Y,
+}));
+const stairsHeight = BASE_Y + (N - 1) * STEP_Y + 190 + 120;
+
+// The optional cut-out photo for the Hello room (src/assets/images/).
+const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/images/*.{png,webp,avif}', {
+  eager: true,
+});
+const photo = ed.photo
+  ? Object.entries(photos).find(([p]) => p.endsWith(`/${ed.photo}`))?.[1].default
+  : undefined;
+
+const rooms = [
+  { id: 'hello', label: ui.stops[0] },
+  { id: 'about', label: 'about' },
+  { id: 'experience', label: 'experience' },
+  { id: 'projects', label: 'projects' },
+  { id: 'contact', label: 'contact' },
+];
 const mailto = `mailto:${contact.email}`;
 ---
 
 <Base title={`${site.name}: ${site.tagline}`}>
-  <div class="page">
-    <header class="masthead">
-      <nav class="top" aria-label="Views">
-        <a class="mono" href="/">
-          {ui.takeWalk}
-        </a>
-      </nav>
-      <WalkerStill height={168} class="masthead-walker" />
-      <p class="label">
-        {site.hello.label} · {ui.stops[0]}
-      </p>
-      <h1 class="display" set:html={greeting(site.hello.greeting, site.name)} />
-      <p class="tagline">{site.tagline}</p>
-      <ul class="links mono" aria-label="Elsewhere">
-        <li>
-          <a href={mailto}>{contact.email}</a>
-        </li>
-        {contact.links.map((l) => (
-          <li>
-            <a href={l.href}>{l.label}</a>
-          </li>
-        ))}
-      </ul>
-    </header>
+  <script is:inline slot="head">
+    // Motion is a layer on top: only with JS and when the visitor allows it.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('ed-motion');
+    }
+  </script>
 
-    <main id="main">
-      <section class="section" aria-labelledby="about-title">
-        <p class="label">
-          {about.label} · {ui.stops[1]}
+  <main id="main" class="editorial">
+    <!-- I. Hello -->
+    <section class="room room-hello" id="hello" aria-labelledby="hello-title">
+      <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon class="plane plane-deep" points="60,0 100,0 100,94 60,76"></polygon>
+        <line class="ln" x1="60" y1="76" x2="0" y2="90"></line>
+        <line class="ln" x1="60" y1="76" x2="60" y2="0"></line>
+        <line class="ln" x1="60" y1="76" x2="100" y2="94"></line>
+      </svg>
+      <svg class="diag" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line class="ln" x1="0" y1="100" x2="100" y2="94"></line>
+      </svg>
+
+      <header class="mast">
+        <a class="masthead" href="#hello">
+          <span class="disc" aria-hidden="true"></span>
+          {site.name}
+        </a>
+        <details class="dial">
+          <summary>
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="20" r="17"></circle>
+              <line x1="20" y1="20" x2="31" y2="14"></line>
+              <circle class="hub" cx="20" cy="20" r="2"></circle>
+            </svg>
+            <span class="mono">{ed.indexLabel}</span>
+          </summary>
+          <ul class="mono">
+            {rooms.map((r) => (
+              <li>
+                <a href={`#${r.id}`}>{r.label}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </header>
+
+      <div class="body body-hello">
+        <h1 id="hello-title" class="headline rise" style="--i:0">
+          {H.hello}
+        </h1>
+        <span class="rule rise" style="--i:1" aria-hidden="true"></span>
+        <p class="quote rise" style="--i:2">
+          “{site.tagline}”
         </p>
-        <h2 id="about-title" class="title" set:html={emphasize(about.title)} />
-        <div class="prose">
-          {about.paragraphs.map((p) => (
-            <p set:html={markAnchor(p, about.marginNote.anchor)} />
+        <p class="lede rise" style="--i:3">
+          {ed.intro}
+        </p>
+        <p class="rise" style="--i:4">
+          <a class="more" href="/">
+            <span class="circle" aria-hidden="true">
+              ›
+            </span>
+            {ui.takeWalk}
+          </a>
+        </p>
+      </div>
+
+      <div class="figure figure-hello">
+        {photo ? (
+          <Image src={photo} alt="" width={360} class="cutout" loading="eager" />
+        ) : (
+          <WalkerFigure pose="portrait" height={420} eager />
+        )}
+      </div>
+      <svg class="plane-mark" viewBox="0 0 60 30" aria-hidden="true">
+        <path d="M2 14 L58 2 L14 26 L20 16 Z M20 16 L58 2"></path>
+      </svg>
+    </section>
+
+    <!-- II. About -->
+    <section class="room room-about" id="about" aria-labelledby="about-title">
+      <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon class="plane plane-ink" points="8,8 66,8 66,78 8,78"></polygon>
+        <line class="ln" x1="8" y1="8" x2="0" y2="0"></line>
+        <line class="ln" x1="66" y1="8" x2="100" y2="0"></line>
+        <line class="ln" x1="66" y1="78" x2="100" y2="100"></line>
+        <line class="ln" x1="8" y1="78" x2="0" y2="100"></line>
+      </svg>
+      <svg class="diag" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line class="ln" x1="0" y1="100" x2="100" y2="90"></line>
+      </svg>
+
+      <div class="wall wall-about">
+        <h2 id="about-title" class="headline rise" style="--i:0">
+          {H.about}
+        </h2>
+        <span class="rule rise" style="--i:1" aria-hidden="true"></span>
+        <p class="quote rise" style="--i:2">
+          “{ed.quotes.about}”
+        </p>
+        <div class="columns rise" style="--i:3">
+          {about.paragraphs.map((p, i) => (
+            <p class:list={[{ drop: i === 0 }]} set:html={markAnchor(p, about.marginNote.anchor)} />
           ))}
         </div>
-        <p class="mono currently">currently: {about.currently.join(' · ')}</p>
-      </section>
-
-      <section class="section" aria-labelledby="experience-title">
-        <p class="label">
-          {site.experienceSection.label} · {ui.stops[2]}
+        <p class="mono currently rise" style="--i:4">
+          currently: {about.currently.join(' · ')}
         </p>
-        <h2
-          id="experience-title"
-          class="title"
-          set:html={emphasize(site.experienceSection.title)}
-        />
-        <ol class="timeline">
-          {roles.map((r) => (
-            <li class="role">
-              <p class="mono dates">{formatRange(r.start, r.end, ui.present)}</p>
-              <div>
-                <h3 class="role-title">{r.role}</h3>
-                <p class="org">{r.org}</p>
-                <ul class="role-lines">
-                  {r.lines.map((l) => (
-                    <li>{l}</li>
-                  ))}
-                </ul>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      </div>
 
-      <section class="section" aria-labelledby="skills-title">
-        <h2
-          id="skills-title"
-          class="title"
-          set:html={emphasize(site.experienceSection.skillsTitle)}
-        />
-        <div class="skills">
+      <blockquote class="pull rise" style="--i:5">
+        <p>{ed.aboutQuote}</p>
+      </blockquote>
+      <div class="figure figure-about">
+        <WalkerFigure pose="sit-read" height={170} />
+      </div>
+    </section>
+
+    <!-- III. Experience -->
+    <section
+      class="room room-experience"
+      id="experience"
+      aria-labelledby="experience-title"
+      style={`--stairs-h:${stairsHeight}px`}
+    >
+      <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line class="ln" x1="0" y1="97" x2="100" y2="97"></line>
+        <line class="ln" x1="24" y1="97" x2="100" y2="6"></line>
+      </svg>
+      <svg class="diag" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line class="ln" x1="4" y1="100" x2="96" y2="0"></line>
+      </svg>
+
+      <div class="body body-experience">
+        <h2 id="experience-title" class="headline rise" style="--i:0">
+          {H.experience}
+        </h2>
+        <span class="rule rise" style="--i:1" aria-hidden="true"></span>
+        <p class="quote rise" style="--i:2">
+          “{ed.quotes.experience}”
+        </p>
+        <div class="skills rise" style="--i:3">
+          <h3 class="mono skills-title">skills</h3>
           {groups.map((g) => (
             <div class="skill-group">
-              <h3 class="label">{g.label}</h3>
-              <ul>
-                {g.items.map((s) => (
-                  <li>{s.name}</li>
-                ))}
-              </ul>
+              <p class="mono group-label">{g.label}</p>
+              <p class="group-items">{g.items.map((s) => s.name).join(' · ')}</p>
             </div>
           ))}
         </div>
-      </section>
+      </div>
 
-      <section class="section section-wide" aria-labelledby="projects-title">
-        <p class="label">
-          {site.projectsSection.label} · {ui.stops[3]}
-        </p>
-        <h2 id="projects-title" class="title" set:html={emphasize(site.projectsSection.title)} />
-        <ul class="cards">
-          {cards.map((p, i) => (
-            <li class="card">
-              <a class="card-link" href={`/work/${p.slug}`}>
-                <Picture
-                  src={projectImage(p.image)}
-                  alt={p.alt}
-                  formats={['avif', 'webp']}
-                  widths={[480, 800, 1200]}
-                  sizes="(min-width: 900px) 440px, 100vw"
-                  loading={i < 2 ? 'eager' : 'lazy'}
-                  class="card-img"
-                />
-                <span class="mono card-tag">
-                  no. {pad2(p.no)} · {p.tags.join(' · ')}
+      <ol class="boxes" aria-label="Experience, newest last">
+        {boxes.map((b) => (
+          <li
+            class:list={['box', 'rise', { 'box-ink': b.i % 2 === 1 }]}
+            style={`--left:${b.left.toFixed(2)}%; --bottom:${b.bottom}px; --i:${b.i + 2}`}
+          >
+            <p class="mono box-dates">{formatRange(b.start, b.end, ui.present)}</p>
+            <h3 class="box-role">{b.role}</h3>
+            <p class="box-org">{b.org}</p>
+            <ul class="box-lines">
+              {b.lines.map((l) => (
+                <li>{l}</li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      <div
+        class="figure figure-experience"
+        style={`--left:${((boxes[0]?.left ?? 30) + 2).toFixed(2)}%; --bottom:${BASE_Y + 190}px`}
+      >
+        <WalkerFigure pose="climb-03" height={150} />
+      </div>
+    </section>
+
+    <!-- IV. Projects -->
+    <section class="room room-projects" id="projects" aria-labelledby="projects-title">
+      <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon class="plane plane-deep" points="12,7 88,7 88,86 12,86"></polygon>
+        <line class="ln" x1="12" y1="7" x2="0" y2="0"></line>
+        <line class="ln" x1="88" y1="7" x2="100" y2="0"></line>
+        <line class="ln" x1="88" y1="86" x2="100" y2="100"></line>
+        <line class="ln" x1="12" y1="86" x2="0" y2="100"></line>
+      </svg>
+      <svg class="diag" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line class="ln" x1="0" y1="1.5" x2="100" y2="3"></line>
+      </svg>
+
+      <div class="wall wall-projects">
+        <div class="wall-head">
+          <h2 id="projects-title" class="headline rise" style="--i:0">
+            {H.projects}
+          </h2>
+          <span class="rule rise" style="--i:1" aria-hidden="true"></span>
+          <p class="quote rise" style="--i:2">
+            “{ed.quotes.projects}”
+          </p>
+        </div>
+        <ul class="frames">
+          {hung.map((p, i) => (
+            <li class="frame rise" style={`--i:${i + 3}`}>
+              <a class="frame-link" href={`/work/${p.slug}`}>
+                <span class="frame-pic">
+                  <Picture
+                    src={projectImage(p.image)}
+                    alt={p.alt}
+                    formats={['avif', 'webp']}
+                    widths={[240, 400]}
+                    sizes="(min-width: 768px) 180px, 40vw"
+                    loading="lazy"
+                    class="frame-img"
+                  />
                 </span>
-                <h3 class="card-title">{p.title}</h3>
-                <span class="card-line">{p.line}</span>
+                <span class="frame-text">
+                  <span class="mono frame-no">
+                    no. {pad2(p.no)} · {p.tags.join(' · ')}
+                  </span>
+                  <span class="frame-title">{p.title}</span>
+                  <span class="frame-line">{p.line}</span>
+                  <span class="more more-small">
+                    <span class="circle" aria-hidden="true">
+                      ›
+                    </span>
+                    see more
+                  </span>
+                </span>
               </a>
             </li>
           ))}
         </ul>
-        <p class="mono back-room">
+        <p class="mono back-room rise" style="--i:8">
           <a href="/work">{ui.backRoom}</a>
         </p>
-      </section>
+      </div>
+      <div class="figure figure-projects">
+        <WalkerFigure pose="apron" height={160} />
+      </div>
+    </section>
 
-      <section class="section" aria-labelledby="contact-title">
-        <p class="label">
-          {contact.label} · {ui.stops[4]}
+    <!-- V. Contact -->
+    <section class="room room-contact" id="contact" aria-labelledby="contact-title">
+      <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon class="plane plane-deep" points="62,70 100,70 100,100 62,100"></polygon>
+        <line class="ln" x1="0" y1="70" x2="62" y2="70"></line>
+        <line class="ln" x1="62" y1="70" x2="62" y2="100"></line>
+        <path
+          class="ln ln-thread"
+
+          d="M66 56 C74 40 70 30 80 26 C88 22 92 30 86 34 C80 38 78 26 88 16 C92 12 96 10 100 8"
+        ></path>
+      </svg>
+      <svg class="diag" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line class="ln" x1="0" y1="76" x2="100" y2="76"></line>
+      </svg>
+
+      <div class="body body-contact">
+        <h2 id="contact-title" class="headline rise" style="--i:0">
+          {H.contact}
+        </h2>
+        <span class="rule rise" style="--i:1" aria-hidden="true"></span>
+        <p class="quote rise" style="--i:2">
+          “{ed.quotes.contact}”
         </p>
-        <h2 id="contact-title" class="title" set:html={emphasize(contact.title)} />
-        <p class="email">
+        <p class="email rise" style="--i:3">
           <a href={mailto}>{contact.email}</a>
         </p>
-        <ul class="links mono" aria-label="Contact links">
+        <ul class="mono links rise" style="--i:4" aria-label="Elsewhere">
           {contact.links.map((l) => (
             <li>
               <a href={l.href}>{l.label}</a>
             </li>
           ))}
         </ul>
-        <p class="closing">{contact.closing}</p>
-      </section>
-    </main>
+      </div>
+      <svg class="plane-mark plane-mark-contact" viewBox="0 0 60 30" aria-hidden="true">
+        <path d="M2 14 L58 2 L14 26 L20 16 Z M20 16 L58 2"></path>
+      </svg>
+      <div class="figure figure-contact">
+        <WalkerFigure pose="sit-pier" height={150} />
+      </div>
 
-    <footer class="footer mono">
-      <p>{ui.footer}</p>
-      <p>
+      <footer class="foot mono">
         <a href="/">{ui.takeWalk}</a>
-      </p>
-    </footer>
-  </div>
+        <span>{ui.footer}</span>
+      </footer>
+    </section>
+  </main>
 </Base>
 
+<script>
+  // One reveal per room, the first time a quarter of it is in view. Without JS, or with reduced
+  // motion, the page is simply there (the hidden starting state needs the ed-motion class).
+  const root = document.documentElement;
+  if (root.classList.contains('ed-motion') && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('is-in');
+          io.unobserve(e.target);
+        }
+      },
+      { threshold: 0.25 },
+    );
+    document.querySelectorAll('.room').forEach((r) => io.observe(r));
+  } else {
+    root.classList.remove('ed-motion');
+  }
+</script>
+
 <style>
-  .page {
-    max-width: 1040px;
-    margin: 0 auto;
-    padding: 0 var(--gutter);
+  /* ---------- the page and its rooms ---------- */
+  .editorial {
+    display: grid;
+    gap: 48px;
+    padding: 24px;
   }
-
-  /* Header */
-  .masthead {
+  .room {
     position: relative;
-    padding: clamp(4.5rem, 10vw, 7rem) 0 clamp(4rem, 9vw, 7rem);
+    min-height: max(100svh - 48px, 680px);
+    border: 1.5px solid var(--ink);
+    overflow: hidden;
   }
-  .top {
+  .room-experience {
+    min-height: max(100svh - 48px, var(--stairs-h));
+  }
+  .room-projects {
+    min-height: max(100svh - 48px, 780px);
+  }
+  .lines,
+  .diag {
     position: absolute;
-    top: 1.5rem;
-    right: 0;
-  }
-  :global(.masthead-walker) {
-    margin: 0 0 2.5rem 1.5rem; /* room for the scarf tail */
-    overflow: visible;
-  }
-  .masthead .label {
-    margin-bottom: 1.25rem;
-  }
-  .tagline {
-    margin-top: 1.5rem;
-    font-size: 1.3rem;
-    color: var(--ink-soft);
-  }
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 1.5rem;
-    margin-top: 2rem;
-  }
-
-  /* Sections */
-  .section {
-    max-width: 720px;
-    padding: clamp(3.5rem, 8vw, 6rem) 0;
-  }
-  .section-wide {
-    max-width: none;
-  }
-  .section .label {
-    margin-bottom: 1.25rem;
-  }
-  .section h2 {
-    margin-bottom: 2.5rem;
-  }
-  .prose {
-    display: grid;
-    gap: 1.1em;
-  }
-  .prose :global(.anchor) {
-    text-decoration: underline;
-    text-decoration-color: var(--thread);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.22em;
-  }
-  .currently {
-    margin-top: 2rem;
-  }
-
-  /* Experience timeline */
-  .timeline {
-    display: grid;
-    gap: 3rem;
-  }
-  .role {
-    display: grid;
-    grid-template-columns: 11rem 1fr;
-    gap: 0.5rem 2rem;
-    align-items: baseline;
-  }
-  .dates {
-    color: var(--ink-soft);
-    white-space: nowrap;
-  }
-  .role-title {
-    font-size: var(--size-role);
-    line-height: 1.15;
-  }
-  .org {
-    color: var(--ink);
-    margin-top: 0.25rem;
-  }
-  .role-lines {
-    margin-top: 0.75rem;
-    display: grid;
-    gap: 0.35rem;
-  }
-  .role-lines li {
-    max-width: var(--measure);
-  }
-
-  /* Skills */
-  .skills {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2rem;
-  }
-  .skill-group .label {
-    margin-bottom: 1rem;
-  }
-  .skill-group li {
-    line-height: 1.9;
-  }
-
-  /* Projects */
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(1.5rem, 4vw, 3rem);
-  }
-  .card-link {
-    display: grid;
-    gap: 0.5rem;
+    inset: 0;
+    width: 100%;
     height: 100%;
-    padding: 1rem 1rem 1.5rem;
-    background: var(--paper-deep);
-    text-decoration: none;
+    pointer-events: none;
+  }
+  .diag {
+    display: none;
+  }
+  .ln {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+  }
+  .ln-thread {
+    stroke: var(--thread);
+    stroke-width: 1.5px;
+    stroke-dasharray: 6px 7px;
+  }
+  .plane-deep {
+    fill: var(--paper-deep);
+  }
+  .plane-ink {
+    fill: var(--ink);
+  }
+
+  /* ---------- type ---------- */
+  .headline {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: clamp(2.4rem, 1.2rem + 4vw, 5.4rem);
+    line-height: 0.95;
+    letter-spacing: 0.01em;
+    max-width: 11ch;
+  }
+  .rule {
+    display: block;
+    width: 56px;
+    height: 2px;
+    margin: 1.4rem 0 1.2rem;
+    background: currentColor;
+  }
+  .quote {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.15rem;
+    line-height: 1.35;
+    max-width: 30ch;
+  }
+  .lede,
+  .columns p,
+  .box-lines,
+  .frame-line {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .lede {
+    margin-top: 1rem;
+    max-width: 38ch;
+    hyphens: auto;
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
     color: inherit;
+    text-decoration: none;
+  }
+  .circle {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1;
     transition: transform var(--dur-hover) var(--ease-out);
   }
-  .card-link:hover {
-    transform: translateY(-6px);
+  .more:hover .circle,
+  .more:focus-visible .circle,
+  .frame-link:hover .circle,
+  .frame-link:focus-visible .circle {
+    transform: translateX(3px);
   }
-  .card-link:hover .card-title {
-    text-decoration: underline;
-    text-decoration-color: var(--thread);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.18em;
+  /* Red underline that draws in on hover and focus. */
+  .editorial a:not(.more):not(.frame-link):not(.masthead) {
+    color: inherit;
+    text-decoration: none;
+    background: linear-gradient(var(--thread), var(--thread)) 0 100% / 0% 1.5px no-repeat;
+    transition: background-size 250ms var(--ease-out);
   }
-  .card-link :global(.card-img) {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 10;
-    margin-bottom: 0.75rem;
-  }
-  .card-tag {
-    color: var(--ink-soft);
-  }
-  .card-title {
-    font-size: 2rem;
-  }
-  .card-line {
-    max-width: var(--measure);
-  }
-  .back-room {
-    margin-top: 2.5rem;
+  .editorial a:not(.more):not(.frame-link):not(.masthead):hover,
+  .editorial a:not(.more):not(.frame-link):not(.masthead):focus-visible {
+    background-size: 100% 1.5px;
   }
 
-  /* Contact */
-  .email {
+  /* ---------- I. Hello ---------- */
+  .mast {
+    position: absolute;
+    inset: 28px 28px auto 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    z-index: 2;
+  }
+  .masthead {
+    position: relative;
     font-family: var(--font-display);
-    font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 1.1rem;
+    color: var(--ink);
+    text-decoration: none;
+    padding: 0.35rem 0 0 0.5rem;
+  }
+  .disc {
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--thread);
+    z-index: -1;
+  }
+  .dial summary {
+    display: grid;
+    justify-items: center;
+    gap: 0.2rem;
+    list-style: none;
+    cursor: pointer;
+  }
+  .dial summary::-webkit-details-marker {
+    display: none;
+  }
+  .dial svg {
+    width: 40px;
+    height: 40px;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .dial .hub {
+    fill: var(--ink);
+  }
+  .dial svg line {
+    transition: transform 400ms var(--ease-out);
+    transform-origin: 20px 20px;
+  }
+  .dial[open] svg line {
+    transform: rotate(90deg);
+  }
+  .dial ul {
+    position: absolute;
+    right: 0;
+    margin-top: 0.6rem;
+    padding: 0.8rem 1rem;
+    display: grid;
+    gap: 0.45rem;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    font-size: 0.75rem;
+  }
+  .body-hello {
+    position: absolute;
+    left: 9%;
+    top: 22%;
+    width: min(36%, 460px);
+    z-index: 1;
+  }
+  .figure {
+    position: absolute;
+    z-index: 1;
+    line-height: 0;
+  }
+  .figure-hello {
+    left: 44%;
+    bottom: 21%;
+  }
+  .figure-hello :global(.cutout) {
+    height: min(52svh, 440px);
+    width: auto;
+    filter: grayscale(1) contrast(1.15);
+    mix-blend-mode: multiply;
+  }
+  .plane-mark {
+    position: absolute;
+    right: 12%;
+    top: 22%;
+    width: 64px;
+    fill: none;
+    stroke: var(--thread);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  /* ---------- II. About ---------- */
+  .wall {
+    position: absolute;
+    z-index: 1;
+  }
+  .wall-about .headline {
+    color: var(--paper);
+  }
+  .wall-about {
+    left: 8%;
+    top: 8%;
+    width: 58%;
+    height: 70%;
+    padding: clamp(1.5rem, 4vw, 3.5rem);
+    color: var(--paper);
+    overflow: auto;
+  }
+  .columns {
+    margin-top: 1.4rem;
+    columns: 2;
+    column-gap: 2.2rem;
+    text-align: justify;
+    hyphens: auto;
+  }
+  .columns p + p {
+    margin-top: 0.9em;
+  }
+  .columns :global(.anchor) {
+    text-decoration: underline;
+    text-decoration-color: var(--thread);
+    text-underline-offset: 0.2em;
+  }
+  .drop::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-size: 3.6em;
+    line-height: 0.82;
+    padding: 0.06em 0.12em 0 0;
+  }
+  .currently {
+    margin-top: 1.4rem;
+    font-size: 0.7rem;
+    opacity: 0.8;
+  }
+  .pull {
+    position: absolute;
+    right: 6%;
+    top: 22%;
+    width: 22%;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1.3rem, 0.9rem + 1vw, 1.9rem);
+    line-height: 1.2;
+    z-index: 1;
+  }
+  .pull::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 2px;
+    margin-bottom: 1rem;
+    background: var(--thread);
+  }
+  .figure-about {
+    right: 14%;
+    bottom: 5%;
+  }
+
+  /* ---------- III. Experience ---------- */
+  .body-experience {
+    position: absolute;
+    left: 6%;
+    top: 8%;
+    width: 24%;
+    z-index: 1;
+  }
+  .skills {
+    margin-top: 2rem;
+    display: grid;
+    gap: 0.9rem;
+  }
+  .skills-title,
+  .group-label {
+    font-size: 0.7rem;
+    color: var(--ink-soft);
+  }
+  .group-items {
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  .boxes {
+    list-style: none;
+  }
+  .box {
+    --depth: 16px;
+    position: absolute;
+    left: var(--left);
+    bottom: var(--bottom);
+    width: 27%;
+    height: 190px;
+    padding: 1rem 1.1rem;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    z-index: 1;
+  }
+  /* The box's top and right faces, so each role reads as a step. */
+  .box::before,
+  .box::after {
+    content: '';
+    position: absolute;
+    border: 1.5px solid var(--ink);
+    background: var(--paper-deep);
+  }
+  .box::before {
+    left: -1.5px;
+    right: -1.5px;
+    bottom: 100%;
+    height: var(--depth);
+    transform-origin: bottom left;
+    transform: skewX(-45deg);
+  }
+  .box::after {
+    left: 100%;
+    top: -1.5px;
+    bottom: -1.5px;
+    width: var(--depth);
+    transform-origin: top left;
+    transform: skewY(-45deg);
+  }
+  .box-ink {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .box-ink::before,
+  .box-ink::after {
+    background: #3a3833;
+  }
+  .box-dates {
+    font-size: 0.68rem;
+    opacity: 0.75;
+  }
+  .box-role {
+    color: inherit;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-size: 1.2rem;
+    line-height: 1.05;
+  }
+  .box-org {
+    font-size: 0.9rem;
+  }
+  .box-lines {
+    margin-top: 0.35rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    display: grid;
+    gap: 0.2rem;
+  }
+  .figure-experience {
+    left: var(--left);
+    bottom: var(--bottom);
+    z-index: 2;
+  }
+
+  /* ---------- IV. Projects ---------- */
+  .wall-projects {
+    left: 12%;
+    top: 7%;
+    width: 76%;
+    height: 79%;
+    padding: clamp(1.5rem, 3vw, 2.8rem);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 1.4rem;
+  }
+  .frames {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.2rem 1.6rem;
+    align-content: start;
+  }
+  .frame-link {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    gap: 1rem;
+    padding: 0.7rem;
+    border: 1.5px solid var(--ink);
+    background: var(--paper);
+    color: inherit;
+    text-decoration: none;
+    transition: transform var(--dur-hover) var(--ease-out);
+  }
+  .frame-link:hover,
+  .frame-link:focus-visible {
+    transform: translateY(-4px);
+  }
+  .frame-pic {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+  .frame-pic :global(.frame-img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: grayscale(1) contrast(1.05);
+    transition: filter 400ms var(--ease-out);
+  }
+  .frame-link:hover :global(.frame-img),
+  .frame-link:focus-visible :global(.frame-img) {
+    filter: none;
+  }
+  .frame-text {
+    display: grid;
+    align-content: start;
+    gap: 0.3rem;
+  }
+  .frame-no {
+    font-size: 0.66rem;
+    color: var(--ink-soft);
+  }
+  .frame-title {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-size: 1.25rem;
+    line-height: 1.05;
+  }
+  .frame-line {
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+  .more-small {
+    margin-top: 0.2rem;
+  }
+  .more-small .circle {
+    width: 20px;
+    height: 20px;
+    font-size: 0.85rem;
+  }
+  .back-room {
+    font-size: 0.75rem;
+  }
+  .figure-projects {
+    right: 4%;
+    bottom: 4%;
+  }
+
+  /* ---------- V. Contact ---------- */
+  .room-contact {
+    min-height: max(80svh, 620px);
+  }
+  .body-contact {
+    position: absolute;
+    left: 9%;
+    top: 14%;
+    width: min(56%, 720px);
+    z-index: 1;
+  }
+  .email {
+    margin-top: 1.4rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 1rem + 3vw, 3.4rem);
     line-height: 1.1;
     overflow-wrap: anywhere;
   }
   .email a {
-    text-decoration-color: var(--thread);
+    background-size: 100% 2px !important;
   }
-  .section .links {
-    margin-top: 1.75rem;
+  .links {
+    margin-top: 1.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.6rem;
+    font-size: 0.8rem;
   }
-  .closing {
-    margin-top: 2rem;
+  .plane-mark-contact {
+    right: 7%;
+    top: 7%;
+    width: 72px;
+    transform: rotate(-8deg);
   }
-
-  /* Footer */
-  .footer {
+  .figure-contact {
+    left: calc(62% - 46px);
+    top: calc(70% - 150px);
+  }
+  .foot {
+    position: absolute;
+    left: 9%;
+    bottom: 6%;
     display: grid;
-    justify-items: center;
-    gap: 0.5rem;
-    padding: 4rem 0 3rem;
-    text-align: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
     color: var(--ink-soft);
+    z-index: 1;
   }
 
+  /* ---------- the reveal (only with JS and motion allowed) ---------- */
+  /* Lines keep a constant width, so dash lengths are screen pixels: one dash longer than any line. */
+  :global(.ed-motion) .room .ln {
+    stroke-dasharray: 3000px 3000px;
+    stroke-dashoffset: 3000px;
+    transition: stroke-dashoffset 700ms var(--ease-out);
+  }
+  :global(.ed-motion) .room .ln-thread {
+    stroke-dasharray: 6px 7px;
+    stroke-dashoffset: 0;
+    opacity: 0;
+    transition: opacity 900ms var(--ease-out) 400ms;
+  }
+  :global(.ed-motion) .room .plane {
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out) 200ms;
+  }
+  :global(.ed-motion) .room .rise {
+    opacity: 0;
+    translate: 0 12px;
+    transition:
+      opacity 500ms var(--ease-text) calc(350ms + var(--i, 0) * 60ms),
+      translate 500ms var(--ease-text) calc(350ms + var(--i, 0) * 60ms);
+  }
+  :global(.ed-motion) .room .figure,
+  :global(.ed-motion) .room .plane-mark {
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out) 900ms;
+  }
+  :global(.ed-motion) .room.is-in .ln {
+    stroke-dashoffset: 0;
+  }
+  :global(.ed-motion) .room.is-in .ln-thread,
+  :global(.ed-motion) .room.is-in .plane,
+  :global(.ed-motion) .room.is-in .figure,
+  :global(.ed-motion) .room.is-in .plane-mark {
+    opacity: 1;
+  }
+  :global(.ed-motion) .room.is-in .rise {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* ---------- phones: one column, one diagonal per room ---------- */
   @media (max-width: 767px) {
-    .page {
-      padding: 0 24px;
+    .editorial {
+      gap: 24px;
+      padding: 12px;
     }
-    .role {
+    .room,
+    .room-experience,
+    .room-projects,
+    .room-contact {
+      min-height: 0;
+      padding: 84px 22px 40px;
+      display: grid;
+      gap: 1.6rem;
+    }
+    .lines {
+      display: none;
+    }
+    .diag {
+      display: block;
+    }
+    /* The boxes already give the experience room its line; a diagonal would cross the skills. */
+    .room-experience .diag {
+      display: none;
+    }
+    .mast {
+      inset: 18px 18px auto 22px;
+    }
+    .body-hello,
+    .body-experience,
+    .body-contact,
+    .wall,
+    .pull,
+    .figure,
+    .box,
+    .foot,
+    .plane-mark {
+      position: relative;
+      inset: auto;
+      width: auto;
+      height: auto;
+    }
+    .wall-about {
+      background: var(--ink);
+      margin: 0 -22px;
+      padding: 2rem 22px;
+    }
+    .columns {
+      columns: 1;
+    }
+    .figure {
+      justify-self: center;
+    }
+    .figure-hello {
+      order: -1;
+    }
+    .figure-hello :global(.walker-figure) {
+      height: 420px;
+      width: auto;
+    }
+    .boxes {
+      display: grid;
+      gap: 2.2rem;
+      padding-top: 1rem;
+    }
+    .box {
+      margin-left: calc(var(--i, 0) * 10px - 20px);
+      margin-right: 18px;
+    }
+    .wall-projects {
+      padding: 0;
+    }
+    .frames {
       grid-template-columns: 1fr;
     }
-    .skills {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .cards {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .card-link {
-      transition: none;
+    .plane-mark {
+      justify-self: end;
     }
   }
 </style>
