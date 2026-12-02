@@ -431,6 +431,39 @@ const mailto = `mailto:${contact.email}`;
   } else {
     root.classList.remove('ed-motion');
   }
+
+  // The About wall holds the most text of any room, on a dark plane of fixed size. Its type is
+  // scaled (--fit) to the largest size that still fits, so the wall is full but never overflows.
+  // Without JS the container-unit sizes in the CSS apply; on phones the wall grows instead.
+  const wall = document.querySelector<HTMLElement>('.wall-about');
+  const fitAbout = () => {
+    if (!wall) return;
+    if (getComputedStyle(wall).position !== 'absolute') {
+      wall.style.removeProperty('--fit');
+      return;
+    }
+    const room = wall.clientHeight - parseFloat(getComputedStyle(wall).paddingBottom);
+    const fits = () => {
+      const last = wall.lastElementChild as HTMLElement | null;
+      return !last || last.offsetTop + last.offsetHeight <= room;
+    };
+    let lo = 0.6;
+    let hi = 1.4;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      wall.style.setProperty('--fit', mid.toFixed(3));
+      if (fits()) lo = mid;
+      else hi = mid;
+    }
+    wall.style.setProperty('--fit', lo.toFixed(3));
+  };
+  fitAbout();
+  document.fonts?.ready.then(fitAbout);
+  let fitFrame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(fitAbout);
+  });
 </script>
 
 <style>
@@ -653,25 +686,44 @@ const mailto = `mailto:${contact.email}`;
   .wall-about .headline {
     color: var(--paper);
     /* Smaller than the other rooms: this wall also holds two columns of text. */
-    font-size: clamp(1.8rem, 0.8rem + 2.4vw, 3.4rem);
-    max-width: none;
+    /* Sized to the wall (container units) so the wall is filled but never overflows. */
+    font-size: clamp(2rem, min(10.5cqh, 8cqi), 4.8rem);
+    /* Two lines: QUICK TO LEARN, / KEEN TO BUILD */
+    max-width: 15ch;
   }
   .wall-about .rule {
     margin: 1rem 0 0.9rem;
   }
   .wall-about .columns {
     margin-top: 1rem;
-    font-size: clamp(0.85rem, 0.7rem + 0.35vw, 1rem);
-    line-height: 1.5;
+  }
+  .wall-about .columns p {
+    font-size: clamp(0.75rem, min(3.1cqh, 1.85cqi), 1.15rem);
+    line-height: 1.55;
+  }
+  /* Set by the script: the largest size that fits the wall. */
+  .wall-about[style*='--fit'] .headline {
+    font-size: calc(var(--fit) * 3.8rem);
+  }
+  .wall-about[style*='--fit'] .columns p {
+    font-size: calc(var(--fit) * 1rem);
+  }
+  .wall-about[style*='--fit'] .quote {
+    font-size: calc(var(--fit) * 1.2rem);
+  }
+  .wall-about[style*='--fit'] .currently {
+    font-size: max(0.6rem, calc(var(--fit) * 0.72rem));
   }
   .wall-about {
-    left: 6%;
-    top: 7%;
-    width: 62%;
-    height: 76%;
-    padding: clamp(1.25rem, 3vw, 2.75rem);
+    /* Matches the dark plane drawn in the room's SVG (8,8 to 66,78). */
+    left: 8%;
+    top: 8%;
+    width: 58%;
+    height: 70%;
+    padding: clamp(1.25rem, 3vw, 3rem);
     color: var(--paper);
     overflow: hidden;
+    container-type: size;
   }
   .columns {
     margin-top: 1.4rem;
@@ -1147,6 +1199,14 @@ const mailto = `mailto:${contact.email}`;
       background: var(--ink);
       margin: 0 -22px;
       padding: 2rem 22px;
+      /* On phones the wall grows with its text, so it can't be a size container. */
+      container-type: normal;
+    }
+    .wall-about .headline {
+      font-size: clamp(2rem, 9vw, 3rem);
+    }
+    .wall-about .columns p {
+      font-size: 1rem;
     }
     .columns {
       columns: 1;
