@@ -6,6 +6,7 @@
 import { Image, Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
 import WalkerFigure from '../components/WalkerFigure.astro';
 import { site } from '../content/site';
 import type { SkillGroup } from '../content/types';
@@ -106,10 +107,7 @@ const mailto = `mailto:${contact.email}`;
       </svg>
 
       <header class="mast">
-        <a class="masthead" href="#hello">
-          <span class="disc" aria-hidden="true"></span>
-          {site.name}
-        </a>
+        <Logo href="#hello" class="masthead" />
         <details class="dial">
           <summary>
             <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -368,7 +366,6 @@ const mailto = `mailto:${contact.email}`;
     <!-- V. Contact -->
     <section class="room room-contact" id="contact" aria-labelledby="contact-title">
       <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <polygon class="plane plane-deep" points="62,70 100,70 100,100 62,100"></polygon>
         <line class="ln" x1="0" y1="70" x2="62" y2="70"></line>
         <line class="ln" x1="62" y1="70" x2="62" y2="100"></line>
         <path
@@ -570,26 +567,6 @@ const mailto = `mailto:${contact.email}`;
     justify-content: space-between;
     align-items: flex-start;
     z-index: 2;
-  }
-  .masthead {
-    position: relative;
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-size: 1.1rem;
-    color: var(--ink);
-    text-decoration: none;
-    padding: 0.35rem 0 0 0.5rem;
-  }
-  .disc {
-    position: absolute;
-    left: -6px;
-    top: -6px;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: var(--thread);
-    z-index: -1;
   }
   .dial summary {
     display: grid;

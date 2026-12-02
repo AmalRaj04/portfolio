@@ -2,15 +2,14 @@
 // Fixed chrome over the stage: skip link (first tab stop), name (back to Chapter I),
 // "skip the walk" and the stop counter.
 import { site } from '../content/site';
+import Logo from './Logo.astro';
 ---
 
 <a class="skip-link" href="/plain">
   {site.ui.skipWalk}
 </a>
 <header class="chrome-top">
-  <a class="chrome-name" href="#chapter-hello" data-go-home>
-    {site.name}
-  </a>
+  <Logo class="chrome-name" href="#chapter-hello" data-go-home />
   <div class="chrome-right mono">
     <a href="/plain">{site.ui.skipWalk}</a>
     <span class="stop-counter" aria-hidden="true">
@@ -26,22 +25,12 @@ import { site } from '../content/site';
     z-index: 50;
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     padding: 1.5rem 2rem;
     pointer-events: none;
   }
   .chrome-top a {
     pointer-events: auto;
-  }
-  .chrome-name {
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: 1rem;
-    text-decoration: none;
-  }
-  .chrome-name:hover {
-    text-decoration: underline;
-    text-decoration-color: var(--thread);
   }
   .chrome-right {
     display: flex;
