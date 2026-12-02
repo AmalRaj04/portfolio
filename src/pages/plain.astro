@@ -11,6 +11,24 @@ import { site } from '../content/site';
 import type { SkillGroup } from '../content/types';
 import { formatRange, markAnchor, pad2 } from '../lib/text';
 import { projectImage } from '../lib/images';
+import aboutFigure from '../art/editorial/about.svg?url';
+import stepFigure from '../art/editorial/experience.svg?url';
+import lookFigure from '../art/editorial/projects.svg?url';
+
+// The room figures (traced by scripts/trace-editorial-art.py): natural size in drawing units, and
+// for the step-up pose where the raised front foot rests (fractions of the drawing).
+const FIG = {
+  about: { w: 1071, h: 1289 },
+  step: { w: 700, h: 1506, foot: { y: 0.31, x0: 0.621, x1: 0.993 } },
+  look: { w: 529, h: 1503 },
+};
+const STEP_H = 320; // px: the step-up figure's height
+const stepW = Math.round((STEP_H * FIG.step.w) / FIG.step.h);
+const plinth = {
+  left: Math.round(stepW * FIG.step.foot.x0) - 8,
+  width: Math.round(stepW * (FIG.step.foot.x1 - FIG.step.foot.x0)) + 22,
+  height: Math.round(STEP_H * FIG.step.foot.y),
+};
 
 const { about, experience, skills, projects, contact, ui, editorial: ed } = site;
 const H = ed.headlines;
@@ -28,7 +46,7 @@ const hung = [...projects]
 const N = experience.length;
 const CARD_W = 27; // % of the room's width
 const STEP_Y = 172; // px between boxes
-const BASE_Y = 56; // px above the floor for the first box
+const BASE_Y = 0; // px above the floor line for the first box (it sits on the floor)
 const boxes = experience.map((r, i) => ({
   ...r,
   i,
@@ -36,6 +54,17 @@ const boxes = experience.map((r, i) => ({
   bottom: BASE_Y + i * STEP_Y,
 }));
 const stairsHeight = BASE_Y + (N - 1) * STEP_Y + 190 + 120;
+// Under each role box, a stack of plain boxes down to the floor, one per step below it, so every
+// role sits on a pile like a staircase built of blocks.
+const blocks = boxes.flatMap((b) =>
+  Array.from({ length: b.i }, (_, j) => ({
+    left: b.left,
+    bottom: BASE_Y + j * STEP_Y,
+    height: STEP_Y,
+    shade: (b.i + j) % 2 === 1,
+    i: b.i,
+  })),
+);
 
 // The optional cut-out photo for the Hello room (src/assets/images/).
 const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/images/*.{png,webp,avif}', {
@@ -176,7 +205,15 @@ const mailto = `mailto:${contact.email}`;
         <p>{ed.aboutQuote}</p>
       </blockquote>
       <div class="figure figure-about">
-        <WalkerFigure pose="sit-read" height={170} />
+        <img
+          class="ed-figure"
+          src={aboutFigure}
+          alt=""
+          width={Math.round((300 * FIG.about.w) / FIG.about.h)}
+          height={300}
+          loading="lazy"
+          decoding="async"
+        />
       </div>
     </section>
 
@@ -214,6 +251,16 @@ const mailto = `mailto:${contact.email}`;
         </div>
       </div>
 
+      <!-- The stacks of plain boxes under each role (decorative). -->
+      <div class="supports" aria-hidden="true">
+        {blocks.map((k) => (
+          <span
+            class:list={['block', 'rise', { 'block-shade': k.shade }]}
+            style={`--left:${k.left.toFixed(2)}%; --bottom:${k.bottom}px; --h:${k.height}px; --i:${k.i + 1}`}
+          />
+        ))}
+      </div>
+
       <ol class="boxes" aria-label="Experience, newest last">
         {boxes.map((b) => (
           <li
@@ -231,11 +278,21 @@ const mailto = `mailto:${contact.email}`;
           </li>
         ))}
       </ol>
+      <!-- At the foot of the stairs, his front foot on a first step. -->
       <div
         class="figure figure-experience"
-        style={`--left:${((boxes[0]?.left ?? 30) + 2).toFixed(2)}%; --bottom:${BASE_Y + 190}px`}
+        style={`--fig-w:${stepW}px; --plinth-left:${plinth.left}px; --plinth-w:${plinth.width}px; --plinth-h:${plinth.height}px`}
       >
-        <WalkerFigure pose="climb-03" height={150} />
+        <span class="plinth" aria-hidden="true"></span>
+        <img
+          class="ed-figure"
+          src={stepFigure}
+          alt=""
+          width={stepW}
+          height={STEP_H}
+          loading="lazy"
+          decoding="async"
+        />
       </div>
     </section>
 
@@ -299,7 +356,15 @@ const mailto = `mailto:${contact.email}`;
         </p>
       </div>
       <div class="figure figure-projects">
-        <WalkerFigure pose="apron" height={160} />
+        <img
+          class="ed-figure"
+          src={lookFigure}
+          alt=""
+          width={Math.round((380 * FIG.look.w) / FIG.look.h)}
+          height={380}
+          loading="lazy"
+          decoding="async"
+        />
       </div>
     </section>
 
@@ -669,9 +734,19 @@ const mailto = `mailto:${contact.email}`;
     margin-bottom: 1rem;
     background: var(--thread);
   }
+  .ed-figure {
+    display: block;
+    width: auto;
+    max-width: none;
+  }
+  /* Sitting on the floor in the corner, turned to face the text. */
   .figure-about {
-    right: 14%;
-    bottom: 5%;
+    right: 6%;
+    bottom: 2%;
+  }
+  .figure-about .ed-figure {
+    height: min(36svh, 300px);
+    transform: scaleX(-1);
   }
 
   /* ---------- III. Experience ---------- */
@@ -703,7 +778,7 @@ const mailto = `mailto:${contact.email}`;
     --depth: 16px;
     position: absolute;
     left: var(--left);
-    bottom: var(--bottom);
+    bottom: calc(3% + var(--bottom));
     width: 27%;
     height: 190px;
     padding: 1rem 1.1rem;
@@ -767,10 +842,79 @@ const mailto = `mailto:${contact.email}`;
     display: grid;
     gap: 0.2rem;
   }
-  .figure-experience {
+  /* Under each role box, a stack of plain boxes down to the floor (behind the role boxes). */
+  .supports {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .block {
+    --depth: 16px;
+    position: absolute;
     left: var(--left);
-    bottom: var(--bottom);
+    bottom: calc(3% + var(--bottom));
+    width: 27%;
+    height: var(--h);
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    z-index: 0;
+  }
+  .block-shade {
+    background: var(--paper-deep);
+  }
+  .block::before,
+  .block::after {
+    content: '';
+    position: absolute;
+    border: 1.5px solid var(--ink);
+    background: var(--paper-deep);
+  }
+  .block::before {
+    left: -1.5px;
+    right: -1.5px;
+    bottom: 100%;
+    height: var(--depth);
+    transform-origin: bottom left;
+    transform: skewX(-45deg);
+  }
+  .block::after {
+    left: 100%;
+    top: -1.5px;
+    bottom: -1.5px;
+    width: var(--depth);
+    transform-origin: top left;
+    transform: skewY(-45deg);
+  }
+  .figure-experience {
+    left: calc(30% - var(--fig-w) - 24px);
+    bottom: 3%;
     z-index: 2;
+  }
+  .figure-experience .ed-figure {
+    position: relative;
+    height: 320px;
+  }
+  /* The first step, under his raised front foot. */
+  .plinth {
+    position: absolute;
+    left: var(--plinth-left);
+    bottom: 0;
+    width: var(--plinth-w);
+    height: var(--plinth-h);
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+  }
+  .plinth::before {
+    content: '';
+    position: absolute;
+    left: -1.5px;
+    right: -1.5px;
+    bottom: 100%;
+    height: 12px;
+    border: 1.5px solid var(--ink);
+    background: var(--paper-deep);
+    transform-origin: bottom left;
+    transform: skewX(-45deg);
   }
 
   /* ---------- IV. Projects ---------- */
@@ -852,9 +996,14 @@ const mailto = `mailto:${contact.email}`;
   .back-room {
     font-size: 0.75rem;
   }
+  /* Standing at the right, turned away, looking at the frames. */
   .figure-projects {
-    right: 4%;
-    bottom: 4%;
+    right: 2.5%;
+    bottom: 2%;
+    z-index: 2;
+  }
+  .figure-projects .ed-figure {
+    height: min(44svh, 380px);
   }
 
   /* ---------- V. Contact ---------- */
@@ -969,6 +1118,15 @@ const mailto = `mailto:${contact.email}`;
     }
     .diag {
       display: block;
+    }
+    .supports {
+      display: none;
+    }
+    .figure-about .ed-figure {
+      height: 220px;
+    }
+    .figure-projects .ed-figure {
+      height: 300px;
     }
     /* The boxes already give the experience room its line; a diagonal would cross the skills. */
     .room-experience .diag {
