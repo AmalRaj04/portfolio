@@ -1,5 +1,5 @@
 // Transits: one small object on the ground between chapters, nothing else.
-// The puddle shows the Walker's reflection as he passes; two birds take off as he comes near;
+// The puddle shows the Walker's reflection as he passes; six birds take off as he comes near;
 // a paper boat bobs in the gutter. (The rooftop between III and IV is drawn by Chapter III.)
 
 import puddleSvg from '../../art/scenes/transit-puddle.svg?raw';
@@ -23,7 +23,11 @@ let placed: Placed[] = [];
 let birds: {
   g: SVGGElement;
   poses: Record<string, SVGPathElement | null>;
+  /** Where it sits, in the scene and in the world. */
+  bx: number;
   x0: number;
+  /** -1 = sitting turned to the left. */
+  face: number;
   i: number;
 }[] = [];
 let boat: SVGGElement | null = null;
@@ -66,16 +70,21 @@ export function mountTransits(
       }
     }
     if (t.id === 'birds') {
-      birds = Array.from(g.querySelectorAll<SVGGElement>('[data-anim^="bird"]')).map((b, i) => ({
-        g: b,
-        i,
-        x0: x + (i === 0 ? -18 : 16),
-        poses: {
-          sit: b.querySelector('[data-pose="sit"]'),
-          up: b.querySelector('[data-pose="up"]'),
-          down: b.querySelector('[data-pose="down"]'),
-        },
-      }));
+      birds = Array.from(g.querySelectorAll<SVGGElement>('[data-anim^="bird"]')).map((b, i) => {
+        const bx = Number(b.dataset.x ?? 0);
+        return {
+          g: b,
+          i,
+          bx,
+          x0: x + bx,
+          face: Number(b.dataset.face ?? 1),
+          poses: {
+            sit: b.querySelector('[data-pose="sit"]'),
+            up: b.querySelector('[data-pose="up"]'),
+            down: b.querySelector('[data-pose="down"]'),
+          },
+        };
+      });
       birds.forEach((b) => showPose(b.poses, 'sit'));
     }
     if (t.id === 'boat') boat = g.querySelector<SVGGElement>('[data-anim="boat"]');
@@ -99,19 +108,21 @@ export function updateTransits(walkerX: number, now: number) {
     // Each object draws in as he approaches it (and stays drawn).
     t.draw.apply((walkerX - (t.x - 520)) / 240);
   }
-  // Birds: take off as he comes within reach, flapping, up and away to the right.
+  // Birds: each takes off as he comes within reach (a few start a little early or late), flapping
+  // out of step with the others, up and away to the right on its own line.
   for (const b of birds) {
-    const f = Math.max(0, Math.min(1, (walkerX - (b.x0 - 150)) / 360));
+    const k = (b.i * 7) % 6; // 0–5, scrambled so neighbours don't match
+    const f = Math.max(0, Math.min(1, (walkerX - (b.x0 - 150 - (k - 2.5) * 14)) / 360));
     if (f <= 0) {
       showPose(b.poses, 'sit');
-      b.g.setAttribute('transform', `translate(${b.i === 0 ? -18 : 16} 0)`);
+      b.g.setAttribute('transform', `translate(${b.bx} 0)${b.face < 0 ? ' scale(-1 1)' : ''}`);
       b.g.style.opacity = '';
       continue;
     }
-    const flap = Math.floor(now / 110) % 2 === 0 ? 'up' : 'down';
+    const flap = Math.floor(now / (100 + k * 9) + b.i * 0.5) % 2 === 0 ? 'up' : 'down';
     showPose(b.poses, ctx.reducedMotion ? 'up' : flap);
-    const dx = (b.i === 0 ? -18 : 16) + f * (260 + b.i * 40);
-    const dy = -f * f * (240 + b.i * 50) - f * 10;
+    const dx = b.bx + f * (240 + k * 32);
+    const dy = -f * f * (210 + ((k * 5) % 6) * 34) - f * 10;
     b.g.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
     b.g.style.opacity = (1 - Math.max(0, (f - 0.8) / 0.2)).toFixed(2);
   }

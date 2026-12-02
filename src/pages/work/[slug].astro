@@ -16,6 +16,9 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 const p = entry.data;
 const { ui } = site;
+// The window's title: the live site's address if there is one, else the project name.
+const live = p.links.find((l) => /^https?:/.test(l.href) && !l.href.includes('github.com'));
+const windowTitle = live ? new URL(live.href).host : p.title;
 ---
 
 <Base title={`${p.title} · ${site.name}`} description={p.summary}>
@@ -34,16 +37,16 @@ const { ui } = site;
         <p class="summary">{p.summary}</p>
         <dl class="meta mono">
           <div>
-            <dt>{ui.meta.role}</dt>
-            <dd>{p.role}</dd>
-          </div>
-          <div>
             <dt>{ui.meta.year}</dt>
             <dd>{p.year}</dd>
           </div>
           <div>
             <dt>{ui.meta.stack}</dt>
             <dd>{p.stack.join(' · ')}</dd>
+          </div>
+          <div>
+            <dt>{ui.meta.role}</dt>
+            <dd>{p.role}</dd>
           </div>
           {p.links.length > 0 && (
             <div>
@@ -58,17 +61,25 @@ const { ui } = site;
         </dl>
       </header>
 
-      <Picture
-        src={p.cover}
-        alt={p.coverAlt}
-        formats={['avif', 'webp']}
-        widths={[640, 1000, 1600]}
-        sizes="(min-width: 1100px) 960px, 100vw"
-        loading="eager"
-        class="cover"
-        style={`view-transition-name: project-${entry.id}`}
-      />
+      <!-- The screenshot in a window drawn in ink: a thin title bar with three hollow dots. -->
+      <figure class="window">
+        <div class="window-bar" aria-hidden="true">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="window-title mono">{windowTitle}</span>
+        </div>
+        <Picture
+          src={p.cover}
+          alt={p.coverAlt}
+          formats={['avif', 'webp']}
+          widths={[640, 1000, 1600]}
+          sizes="(min-width: 1100px) 960px, 100vw"
+          loading="eager"
+          class="cover"
+          style={`view-transition-name: project-${entry.id}`}
+        />
+      </figure>
 
+      <!-- What the project is, in a few paragraphs. -->
       <article class="body">
         <Content />
       </article>
@@ -117,14 +128,51 @@ const { ui } = site;
     display: flex;
     gap: 1rem;
   }
+  .window {
+    margin: 0 0 clamp(3rem, 8vw, 5rem);
+    border: 1.5px solid var(--ink);
+    background: var(--paper);
+  }
+  .window-bar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1.5px solid var(--ink);
+  }
+  /* Balances the dots so the title sits in the middle. */
+  .window-bar::after {
+    content: '';
+    width: 46px;
+  }
+  .dots {
+    display: flex;
+    gap: 6px;
+    width: 46px;
+  }
+  .dots i {
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+  }
+  .window-title {
+    justify-self: center;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .page :global(.cover) {
+    display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 10;
   }
   .body {
     max-width: 720px;
-    padding: clamp(3rem, 8vw, 5rem) 0;
+    padding: 0 0 clamp(2.5rem, 6vw, 4rem);
   }
   .body :global(h2) {
     font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem);

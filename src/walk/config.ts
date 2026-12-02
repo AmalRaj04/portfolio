@@ -541,10 +541,10 @@ export const STALL = {
   walkerX: 730,
   /** At the stall the camera keeps him further right, so the frames have the left of the page. */
   anchorX: 0.6,
-  /** Frame width in world units; up to 3 frames per string at these fractions along it. */
+  /** Frame width in world units; up to 3 frames per string, spread between these fractions along it. */
   frameW: 140,
   perString: 3,
-  along: [0.17, 0.39, 0.61],
+  along: [0.13, 0.73],
   /** Chalkboard (the filter) and the back-room link, in stall.svg units. */
   chalk: { x: -90, y: -112 },
   backRoom: { x: 300, y: -48 },

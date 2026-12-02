@@ -1,7 +1,7 @@
 // Types for the single content file (src/content/site.ts).
 // Titles may mark ONE word as italic with *asterisks*, e.g. 'A place to *sit*.'
 
-export type SkillGroup = 'languages' | 'frameworks' | 'tools' | 'design';
+export type SkillGroup = 'languages' | 'frameworks' | 'ai' | 'tools';
 
 /** Landing objects available in src/art/objects/. */
 export type LandingObject = 'lamp' | 'laptop' | 'books' | 'plant' | 'toolbox' | 'telescope';

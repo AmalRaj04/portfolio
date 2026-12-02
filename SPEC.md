@@ -214,11 +214,11 @@ The centrepiece. The world turns vertical here: the camera pans **up** as the Wa
 2. Walker sits. The scarf thread unwinds from the neck and folds itself into a red paper plane (single-line morph).
 3. The plane flies in a curve to the email address and underlines it with its red trail, then glides out of frame toward the lighthouse.
 4. Text appears.
-5. Footer, small and centred: `drawn by hand, one line at a time · © 2027` and a mono link `walk again ↺`, which rewinds the path (the line undraws back to Chapter I in 1.6 s) and scrolls to top.
+5. Footer, small and centred: `© 2026 Amal Raj` and a mono link `walk again ↺`, which rewinds the path (the line undraws back to Chapter I in 1.6 s) and scrolls to top.
 
 ### Between chapters
 
-Short transit stretches (about 0.6 viewport widths) keep the walk breathing. Each has one small object on the ground line and nothing else: a puddle with the Walker's reflection, a lamp post, two birds that take off as the Walker passes, a paper boat in a gutter. These are optional in v1 but cheap and add a lot of charm.
+Short transit stretches (about 0.6 viewport widths) keep the walk breathing. Each has one small object on the ground line and nothing else: a puddle with the Walker's reflection, a lamp post, six birds that take off as the Walker passes, a paper boat in a gutter. These are optional in v1 but cheap and add a lot of charm.
 
 ## Motion system
 

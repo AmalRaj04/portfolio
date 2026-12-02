@@ -166,14 +166,20 @@ export const projects: Chapter = {
     backRoom = block?.querySelector<HTMLElement>('.back-room-link') ?? null;
     dusk = document.querySelector<HTMLElement>('.dusk');
 
-    // Pegs: up to three frames per string, at fixed fractions along it.
+    // Pegs: the frames are shared between the two strings (up to three on each), spread evenly
+    // between the first and last fractions; a lone frame on a string hangs in the middle.
     const strings = [1, 2].map((i) =>
       scene.querySelector<SVGGeometryElement>(`[data-anim="string-${i}"]`),
     );
     const els = Array.from(block?.querySelectorAll<HTMLElement>('[data-frame-slug]') ?? []);
+    const per = Math.min(STALL.perString, Math.max(1, Math.ceil(els.length / 2)));
+    const [a0, a1] = STALL.along;
     frames = els.map((el, i) => {
-      const s = strings[Math.floor(i / STALL.perString)];
-      const f = STALL.along[i % STALL.perString];
+      const row = Math.floor(i / per);
+      const k = Math.min(per, els.length - row * per);
+      const j = i % per;
+      const s = strings[row];
+      const f = k === 1 ? (a0 + a1) / 2 : a0 + ((a1 - a0) * j) / (k - 1);
       const pt = s ? s.getPointAtLength(s.getTotalLength() * f) : { x: 0, y: 0 };
       return {
         el,

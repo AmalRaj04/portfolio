@@ -421,8 +421,10 @@ function svgFile({ comment, viewBox, shadow, fill, line, hatch, extra = '' }) {
       hatch: '',
     }),
   );
-  const bird = (id, x) => `
-    <g id="anim-bird-${id}" transform="translate(${x} 0)">
+  // face -1 = sitting turned to the left (they all fly off to the right).
+  const BIRDS = [[-56, 1], [-38, -1], [-17, 1], [2, 1], [22, -1], [44, 1]];
+  const bird = (id, x, face = 1) => `
+    <g id="anim-bird-${id}" transform="translate(${x} 0)${face < 0 ? ' scale(-1 1)' : ''}" data-x="${x}" data-face="${face}">
       <path data-pose="sit" d="M-8 -2 C-8 -9 0 -12 6 -9 L10 -10 L8 -7 C9 -3 5 0 -2 0 L-12 -1 Z M-1 0 L-1 0.5"/>
       <path data-pose="up" d="M-12 -2 C-6 -14 -2 -12 0 -3 C2 -12 8 -16 12 -6 M-2 -3 L4 -3"/>
       <path data-pose="down" d="M-12 -8 C-6 2 -2 0 0 -4 C2 0 8 2 12 -8 M-2 -4 L4 -4"/>
@@ -430,11 +432,11 @@ function svgFile({ comment, viewBox, shadow, fill, line, hatch, extra = '' }) {
   writeFileSync(
     'src/art/scenes/transit-birds.svg',
     svgFile({
-      comment: 'two birds on the street; code flies them off as the Walker passes',
-      viewBox: '-40 -30 80 40',
+      comment: 'six birds on the street; code flies them off as the Walker passes',
+      viewBox: '-70 -30 140 40',
       shadow: '',
       fill: '',
-      line: bird(1, -18) + bird(2, 16),
+      line: BIRDS.map(([x, face], i) => bird(i + 1, x, face)).join(''),
       hatch: '',
     }),
   );
