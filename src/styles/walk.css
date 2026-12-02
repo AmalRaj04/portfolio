@@ -89,6 +89,24 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 }
+/* The bench: the longest copy on the walk. It is set a little smaller, and shrinks with the
+   window's height like the scene does, so it always stays above the ground line. */
+.chapter-text[data-chapter-text='about'] {
+  top: 10%;
+  width: min(500px, 44%);
+  gap: clamp(0.4rem, 1.4vh, 0.8rem);
+}
+.chapter-text[data-chapter-text='about'] .title {
+  font-size: clamp(2rem, 1rem + 4.2vh, 4rem);
+  margin-bottom: 0;
+}
+.chapter-text[data-chapter-text='about'] p:not(.label):not(.mono):not(.note) {
+  font-size: clamp(0.8125rem, 0.35rem + 1.25vh, 1rem);
+  line-height: 1.5;
+}
+.chapter-text[data-chapter-text='about'] .mono {
+  font-size: clamp(0.625rem, 0.3rem + 0.7vh, 0.6875rem);
+}
 .text-hello {
   top: 24%;
   width: min(560px, 46%);

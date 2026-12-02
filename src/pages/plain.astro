@@ -652,15 +652,26 @@ const mailto = `mailto:${contact.email}`;
   }
   .wall-about .headline {
     color: var(--paper);
+    /* Smaller than the other rooms: this wall also holds two columns of text. */
+    font-size: clamp(1.8rem, 0.8rem + 2.4vw, 3.4rem);
+    max-width: none;
+  }
+  .wall-about .rule {
+    margin: 1rem 0 0.9rem;
+  }
+  .wall-about .columns {
+    margin-top: 1rem;
+    font-size: clamp(0.85rem, 0.7rem + 0.35vw, 1rem);
+    line-height: 1.5;
   }
   .wall-about {
-    left: 8%;
-    top: 8%;
-    width: 58%;
-    height: 70%;
-    padding: clamp(1.5rem, 4vw, 3.5rem);
+    left: 6%;
+    top: 7%;
+    width: 62%;
+    height: 76%;
+    padding: clamp(1.25rem, 3vw, 2.75rem);
     color: var(--paper);
-    overflow: auto;
+    overflow: hidden;
   }
   .columns {
     margin-top: 1.4rem;
@@ -892,6 +903,11 @@ const mailto = `mailto:${contact.email}`;
   }
 
   /* ---------- IV. Projects ---------- */
+  .wall-projects .headline {
+    /* One line, so the frames have the height of the wall. */
+    max-width: none;
+    font-size: clamp(2.2rem, 1rem + 3vw, 4.4rem);
+  }
   .wall-projects {
     left: 12%;
     top: 7%;
