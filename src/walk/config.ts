@@ -55,16 +55,23 @@ export const HELLO = {
   /** Intro timing in seconds (all of it under 4 s). */
   intro: {
     minWait: 0.5,
-    /** The paper plane's flight from the dot to his shoulder. */
-    dot: 1.5,
-    /** The trail behind it fading away after it lands. */
-    handover: 0.5,
-    draw: 0.6,
+    /** The paper plane's looping entrance from the dot. */
+    dot: 1.1,
+    /** The entrance trail fading away. */
+    handover: 0.4,
+    /** The plane's scribble down over him, revealing him as it goes. */
+    draw: 2,
     fill: 0.2,
-    textDelay: 0.3,
+    textDelay: 0.15,
     line: 0.5,
     stagger: 0.12,
   },
+  /**
+   * The scribble that reveals him, in portrait frame units (viewBox 120×360): `passes` diagonal
+   * strokes from `top` to `bottom` between `left` and `right`, each `width` wide so they overlap.
+   */
+  reveal: { left: -12, right: 132, top: -6, bottom: 368, passes: 12, width: 52 },
+
   blink: { min: 4, max: 7 },
   /** The paper plane's size (× the Walker's scale). */
   plane: { flight: 1.3 },

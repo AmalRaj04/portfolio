@@ -113,9 +113,9 @@ Each chapter has a scene, the Walker's action, the content it holds, and its ani
 
 **Beats.**
 
-1. Load complete: the red dot folds into a small red paper plane and flies in on a looping path, drawing a red line behind it; that line fades away and the plane keeps flying slow loops around his head and shoulders with a short red trail, until the visitor scrolls. (He wears no scarf in the portrait.)
-2. The Walker wipes in top to bottom (600 ms) as the plane arrives.
-3. Text appears line by line, 120 ms apart, 300 ms after the drawing settles.
+1. Load complete: the red dot folds into a small red paper plane and flies in on a looping path, drawing a red line behind it; that line fades away. (He wears no scarf in the portrait.)
+2. The plane draws him: it scribbles down over where he stands, head to shoes (2 s), and he appears wherever it has passed, as if the thread draws him onto the paper. From his shoes it peels away into a free flight of long smooth loops above him, with a fading red trail, staying on screen, until the visitor scrolls.
+3. Text appears line by line, 120 ms apart, 150 ms after the drawing settles.
 4. Idle: the plane loops; eye dot blinks every 4 to 7 s; head turns up to 4 degrees toward the cursor.
 5. On first scroll: the camera pulls back. The Walker scales from 62% to 20% of viewport height and turns to profile; as he turns, the paper plane swoops to his neck and becomes the red scarf, its tail the trailing thread (scrolling back up sends it off looping again). The ground line draws out to the right from under the shoes, and the walk begins.
 

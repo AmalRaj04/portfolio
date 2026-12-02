@@ -1,7 +1,8 @@
 // Chapter I — Hello: the Walker.
 // Intro (once, on load): a red dot breathes while loading, then becomes a small red paper plane that
-// flies in, drawing a red trail, and keeps drifting around him, looping now and then, with a fading trail.
-// The drawing wipes in, then the text appears line by line.
+// flies in on a looping red trail and scribbles down over where he stands: he appears wherever it
+// has passed, as if the thread draws him. It peels away from his shoes into a free flight of long
+// smooth loops with a fading trail; then the text appears line by line.
 // Scroll-scrubbed: the pull-back from the 62% portrait to the 20% walking profile, with the ground
 // drawing out from under his shoes. As he turns to walk, the plane swoops to his neck and becomes the
 // scarf (the red thread takes over from the knot); scrolling back sends it off looping again.
@@ -17,6 +18,8 @@ const PORTRAIT = 'portrait';
 const NECK = { x: 58.7, y: 59.4 }; // portrait.svg neck anchor, frame units
 
 let introPath: SVGPathElement;
+/** The reveal mask's path: the plane's scribble over him, drawn wide in white. */
+let revealPath: SVGPathElement;
 let dot: SVGCircleElement;
 let plane: SVGGElement;
 /** The trail in pieces, faintest at the tail. */
@@ -207,6 +210,7 @@ function finishIntro() {
   const p = portraitParts();
   gsap.set(p.lines, { clearProps: 'strokeDasharray,strokeDashoffset' });
   gsap.set([...p.fills, ...p.shadow], { clearProps: 'clipPath,opacity' });
+  p.frame.removeAttribute('mask');
   if (p.wrap) gsap.set(p.wrap, { opacity: 1 });
   gsap.set(helloLines(), { opacity: 1, y: 0 });
   introPath.style.display = 'none';
@@ -219,26 +223,77 @@ function finishIntro() {
 function prepareIntro() {
   const p = portraitParts();
   gsap.set(p.lines, { drawSVG: '0%' });
-  gsap.set(p.fills, { clipPath: 'inset(0% 0% 100% 0%)' });
-  gsap.set(p.shadow, { opacity: 0 });
+  // Hidden until the plane's scribble reveals him (the mask grows along its path).
+  p.frame.setAttribute('mask', 'url(#portrait-reveal)');
+  gsap.set(revealPath, { strokeDasharray: '0 99999', strokeDashoffset: 0 });
   if (p.wrap) gsap.set(p.wrap, { opacity: 0 });
   gsap.set(helloLines(), { opacity: 0 });
   ctx.thread.setVisible(false);
   document.documentElement.classList.add('intro-ready');
 }
 
+/**
+ * The plane's scribble over him, in portrait frame units: diagonal passes from above his head down
+ * to below his shoes, rounded at the turns, wide enough (REVEAL.width) that the passes overlap.
+ */
+function scribbleD(): string {
+  const R = HELLO.reveal;
+  const pts: number[][] = [];
+  for (let i = 0; i <= R.passes; i++) {
+    const y = R.top + ((R.bottom - R.top) * i) / R.passes;
+    pts.push([i % 2 === 0 ? R.left : R.right, y]);
+  }
+  return smoothD(pts);
+}
+
+/** Frame units of the portrait → the plane's own coordinates. */
+function frameToWorld(frame: SVGGraphicsElement) {
+  // Into the coordinates of the group the plane is drawn in (not the world group: they can differ).
+  const host = plane.parentNode as SVGGraphicsElement;
+  const m = host
+    .getCTM()
+    ?.inverse()
+    .multiply(frame.getCTM() ?? new DOMMatrix());
+  const pt = ctx.svg.createSVGPoint();
+  return (x: number, y: number): [number, number] => {
+    pt.x = x;
+    pt.y = y;
+    const q = m ? pt.matrixTransform(m) : pt;
+    return [q.x, q.y];
+  };
+}
+
 function playIntro() {
   const T = HELLO.intro;
+  const P = HELLO.plane;
   const p = portraitParts();
-  // The entrance ends where the free flight starts, heading the same way.
-  resetFlight();
-  const [ex, ey] = flightAt();
-  introPath.setAttribute('d', loopPath(HELLO.dot.x, HELLO.dot.y, ex, ey));
+
+  // The scribble's path in his frame, and the same path in the world for the plane to follow.
+  revealPath.setAttribute('d', scribbleD());
+  const rlen = revealPath.getTotalLength();
+  // Where the plane is on the scribble, measured live from the same path the reveal uses, so the
+  // two can't drift apart if he settles (moves or rescales) after the intro starts.
+  const passAt = (u: number) => {
+    const toWorld = frameToWorld(p.frame);
+    const d = Math.max(0, Math.min(1, u)) * rlen;
+    const qa = revealPath.getPointAtLength(Math.max(0, d - 1));
+    const qb = revealPath.getPointAtLength(Math.min(rlen, d + 1));
+    const q = revealPath.getPointAtLength(d);
+    const [ax, ay] = toWorld(qa.x, qa.y);
+    const [bx, by] = toWorld(qb.x, qb.y);
+    const [x, y] = toWorld(q.x, q.y);
+    return [x, y, Math.atan2(by - ay, bx - ax)];
+  };
+
+  // The entrance ends where the scribble starts.
+  const [sx, sy] = passAt(0);
+  introPath.setAttribute('d', loopPath(HELLO.dot.x, HELLO.dot.y, sx, sy));
   const len = introPath.getTotalLength();
 
   const tl = gsap.timeline({
     onComplete: () => {
       gsap.set(p.lines, { clearProps: 'strokeDasharray,strokeDashoffset' });
+      p.frame.removeAttribute('mask');
       document.documentElement.classList.add('intro-done');
       intro = null;
     },
@@ -246,7 +301,6 @@ function playIntro() {
   intro = tl;
 
   // 1. The dot folds into a paper plane and flies in on a looping path, drawing the red trail.
-  const P = HELLO.plane;
   const fly = { p: 0 };
   tl.call(() => {
     dot.classList.remove('is-breathing');
@@ -265,73 +319,67 @@ function playIntro() {
     {
       p: 1,
       duration: T.dot,
-      ease: 'power1.inOut',
+      ease: 'power1.in',
       onUpdate() {
         const d = len * fly.p;
         const a = introPath.getPointAtLength(Math.max(0, d - 2));
         const b = introPath.getPointAtLength(Math.min(len, d + 2));
         const heading = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-        // Grows as it takes off.
         const size = P.flight * ctx.walker.scale * Math.min(1, fly.p * 6);
         const at = introPath.getPointAtLength(d);
-        setPlane(at.x, at.y, heading, size);
+        // Ease onto where the scribble starts now (he may have settled since the path was made).
+        const end = introPath.getPointAtLength(len);
+        const [lx, ly] = passAt(0);
+        const pull = fly.p ** 3;
+        setPlane(at.x + (lx - end.x) * pull, at.y + (ly - end.y) * pull, heading, size);
       },
     },
     0,
   );
-  // 2. It flies on freely; the entrance trail fades away from its far end.
-  tl.call(
-    () => {
-      // Carry on in the direction the entrance ended in.
-      const a = introPath.getPointAtLength(Math.max(0, len - 6));
-      const b = introPath.getPointAtLength(len);
-      flight.a = Math.atan2(b.y - a.y, b.x - a.x);
-      startCircling();
-    },
-    [],
-    T.dot,
-  );
+  // The entrance trail fades away from its far end as the plane starts drawing him.
   tl.to(introPath, { drawSVG: '100% 100%', duration: T.handover, ease: 'power2.inOut' }, T.dot);
   tl.call(() => (introPath.style.display = 'none'), [], T.dot + T.handover);
 
-  // 3. Any contour lines draw in from the neck outward, each from its end nearest it.
-  const items = p.lines.map((el) => {
-    const L = el.getTotalLength();
-    const a = el.getPointAtLength(0);
-    const b = el.getPointAtLength(L);
-    const box = el.getBBox();
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-    const dist = Math.hypot(cx - NECK.x, cy - NECK.y);
-    const fromEnd = Math.hypot(b.x - NECK.x, b.y - NECK.y) < Math.hypot(a.x - NECK.x, a.y - NECK.y);
-    return { el, dist, fromEnd };
-  });
-  const maxDist = Math.max(...items.map((i) => i.dist), 1);
-  const each = T.draw / 2;
-  for (const it of items) {
-    tl.fromTo(
-      it.el,
-      { drawSVG: it.fromEnd ? '100% 100%' : '0% 0%' },
-      { drawSVG: '0% 100%', duration: each, ease: 'power1.inOut' },
-      T.dot + (it.dist / maxDist) * (T.draw - each),
-    );
-  }
-
-  // 4. Solids wipe in (top to bottom), shadow settles.
-  const solidsAt = T.dot + T.draw;
+  // 2. The plane scribbles down over him, head to shoes; he appears wherever it has passed.
+  const draw = { u: 0 };
   tl.to(
-    p.fills,
-    { clipPath: 'inset(0% 0% 0% 0%)', duration: T.fill, ease: 'power2.out' },
-    solidsAt,
+    draw,
+    {
+      u: 1,
+      duration: T.draw,
+      ease: 'power1.inOut',
+      onUpdate() {
+        // The reveal follows the plane exactly: he shows wherever it has already passed.
+        revealPath.style.strokeDasharray = `${(rlen * draw.u).toFixed(1)} ${rlen.toFixed(1)}`;
+        revealPath.style.strokeDashoffset = '0';
+        const [x, y, a] = passAt(draw.u);
+        setPlane(x, y, (a * 180) / Math.PI, P.flight * ctx.walker.scale);
+      },
+    },
+    T.dot,
   );
-  tl.to(p.shadow, { opacity: 1, duration: T.fill, ease: 'power2.out' }, solidsAt);
 
-  // 5. Text, line by line.
+  // 3. From his shoes it peels away into its free flight, carrying on the way it was heading.
+  tl.call(
+    () => {
+      const [x, y, a] = passAt(1);
+      const k = ctx.walker.scale / HELLO.portraitScale;
+      flight.x = (x - ctx.pin.x) / k - HELLO.orbit.at.x;
+      flight.y = (y - ctx.pin.y) / k - HELLO.orbit.at.y;
+      flight.a = a;
+      flight.t = 0;
+      startCircling();
+    },
+    [],
+    T.dot + T.draw,
+  );
+
+  // 4. Text, line by line.
   tl.fromTo(
     helloLines(),
     { opacity: 0, y: 12 },
     { opacity: 1, y: 0, duration: T.line, ease: 'power3.out', stagger: T.stagger },
-    solidsAt + T.fill + T.textDelay,
+    T.dot + T.draw + T.textDelay,
   );
 }
 
@@ -409,7 +457,26 @@ export const hello: Chapter = {
       trails.push(el);
     }
     g.append(thread, plane, dot);
+    // The reveal mask for the portrait (frame units; white shows him).
+    const mask = document.createElementNS(SVGNS, 'mask');
+    mask.setAttribute('id', 'portrait-reveal');
+    mask.setAttribute('maskUnits', 'userSpaceOnUse');
+    mask.setAttribute('x', '-200');
+    mask.setAttribute('y', '-200');
+    mask.setAttribute('width', '520');
+    mask.setAttribute('height', '800');
+    revealPath = document.createElementNS(SVGNS, 'path');
+    revealPath.setAttribute('fill', 'none');
+    revealPath.setAttribute('stroke', 'white');
+    revealPath.setAttribute('stroke-width', String(HELLO.reveal.width));
+    revealPath.setAttribute('stroke-linecap', 'round');
+    revealPath.setAttribute('stroke-linejoin', 'round');
+    revealPath.setAttribute('d', scribbleD());
+    mask.appendChild(revealPath);
+    (ctx.svg.querySelector('defs') ?? ctx.svg).appendChild(mask);
     world.appendChild(g);
+    // The plane flies above him (the scenes layer is under the Walker, whose body would cover it).
+    ctx.walker.frameEl(PORTRAIT)?.parentNode?.parentNode?.appendChild(plane);
     gsap.ticker.add(tickPlane);
 
     // First pose is set without a morph: the intro hides and draws the portrait itself.
