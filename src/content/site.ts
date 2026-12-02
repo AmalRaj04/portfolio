@@ -203,7 +203,7 @@ export const site: SiteContent = {
       projects: 'Hung on the wall, one frame at a time.', // TODO
       contact: 'I usually reply within a day.', // TODO
     },
-    // photo: 'amal-cutout.png', // TODO: add a transparent PNG to src/assets/images/ and uncomment
+    photo: 'amal-cutout.webp', // a transparent cut-out in src/assets/images/
     indexLabel: 'Rooms',
   },
 

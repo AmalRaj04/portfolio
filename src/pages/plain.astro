@@ -121,9 +121,17 @@ const mailto = `mailto:${contact.email}`;
         </p>
       </div>
 
-      <div class="figure figure-hello">
+      <div class:list={['figure', 'figure-hello', { 'has-photo': photo }]}>
         {photo ? (
-          <Image src={photo} alt="" width={360} class="cutout" loading="eager" />
+          <Image
+            src={photo}
+            alt=""
+            widths={[260, 400, 560]}
+            sizes="(min-width: 768px) 280px, 200px"
+            class="cutout"
+            loading="eager"
+            fetchpriority="high"
+          />
         ) : (
           <WalkerFigure pose="portrait" height={420} eager />
         )}
@@ -575,10 +583,16 @@ const mailto = `mailto:${contact.email}`;
     left: 44%;
     bottom: 21%;
   }
+  /* The photo stands at the room's bottom edge; the frame hides where it is cropped. */
+  .figure-hello.has-photo {
+    left: 45%;
+    bottom: 0;
+  }
   .figure-hello :global(.cutout) {
-    height: min(52svh, 440px);
+    display: block;
+    height: min(78svh, 700px);
     width: auto;
-    filter: grayscale(1) contrast(1.15);
+    filter: grayscale(1) contrast(1.12) brightness(1.02);
     mix-blend-mode: multiply;
   }
   .plane-mark {
@@ -991,6 +1005,15 @@ const mailto = `mailto:${contact.email}`;
     .figure-hello {
       order: -1;
     }
+    /* On phones the photo closes the room, standing on its bottom edge. */
+    .figure-hello.has-photo {
+      order: 99;
+      inset: auto;
+      margin-bottom: -40px;
+    }
+    .figure-hello :global(.cutout) {
+      height: 440px;
+    }
     .figure-hello :global(.walker-figure) {
       height: 420px;
       width: auto;
@@ -1012,6 +1035,7 @@ const mailto = `mailto:${contact.email}`;
     }
     .plane-mark {
       justify-self: end;
+      width: 56px;
     }
   }
 </style>
