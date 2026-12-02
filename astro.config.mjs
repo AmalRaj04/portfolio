@@ -2,8 +2,8 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  // TODO: set to the real deployed URL (used for canonical + OG tags).
-  site: 'https://example.com',
+  // The deployed address (used for canonical and link-preview tags).
+  site: 'https://amalraj-here.vercel.app',
   output: 'static',
   trailingSlash: 'never',
   build: { format: 'file' },
